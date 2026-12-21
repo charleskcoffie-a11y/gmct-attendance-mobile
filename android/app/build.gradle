@@ -8,10 +8,10 @@ def androidxJunitVersion = rootProject.ext.androidxJunitVersion
 def androidxEspressoCoreVersion = rootProject.ext.androidxEspressoCoreVersion
 
 android {
-    namespace = "ca.gmct.connect"
+    namespace = "org.gmctca.connect"
     compileSdk = rootProject.ext.compileSdkVersion
     defaultConfig {
-        applicationId "ca.gmct.connect"
+        applicationId "org.gmctca.connect"
         minSdkVersion rootProject.ext.minSdkVersion
         versionCode 1
         versionName "1.0"

@@ -4,7 +4,7 @@ import type { CapacitorConfig } from '@capacitor/cli';
 // The web build (Netlify) is unaffected; native builds run `npm run build:native`.
 // NOTE: appId becomes permanent once the app is uploaded to either store.
 const config: CapacitorConfig = {
-  appId: 'ca.gmct.connect',
+  appId: 'org.gmctca.connect',
   appName: 'GMCT Connect',
   webDir: 'dist',
   plugins: {

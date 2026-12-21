@@ -1,4 +1,4 @@
-package ca.gmct.connect;
+package org.gmctca.connect;
 
 import android.os.Bundle;
 import androidx.activity.EdgeToEdge;
