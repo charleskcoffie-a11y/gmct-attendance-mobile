@@ -470,6 +470,18 @@ export async function getAllContributionCategories(): Promise<string[]> {
 }
 
 export async function getMemberContributions(memberId: string): Promise<MemberContribution[]> {
+  // GMCT ledger rows in `entries` are locked to finance roles, so members read
+  // their own records through a database function that checks the login.
+  const { data: ownRows, error: ownError } = await supabase.rpc('gmct_member_own_contributions', {
+    p_member_id: memberId,
+  });
+
+  if (!ownError) {
+    return (ownRows || []).map((row: any) => mapEntryRowToContribution(row));
+  }
+
+  console.warn('Member contributions function unavailable, using direct entries query:', ownError);
+
   const { data, error } = await supabase
     .from('entries')
     .select('id, member_id, date, type, amount, note, created_at, last_updated, deleted')
