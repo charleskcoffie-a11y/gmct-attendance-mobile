@@ -1,9 +1,12 @@
 name: iPhone app → TestFlight
 
-# Run by hand from the Actions tab. Builds the signed iPhone app and uploads it
+# Runs when the `testflight` branch is pushed (or by hand once this file is on main). Builds the signed iPhone app and uploads it
 # to TestFlight for testing only. It does NOT submit anything for App Store release,
 # and it never touches the website or the database.
 on:
+  push:
+    branches:
+      - testflight
   workflow_dispatch:
 
 permissions:
