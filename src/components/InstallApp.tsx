@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Download, Share, X } from 'lucide-react';
+import { isNativeApp } from '../services/platform';
 
 type BeforeInstallPromptEvent = Event & {
   prompt: () => Promise<void>;
@@ -12,7 +13,7 @@ function isIosDevice() {
 }
 
 function isStandalone() {
-  return window.matchMedia('(display-mode: standalone)').matches ||
+  return isNativeApp() || window.matchMedia('(display-mode: standalone)').matches ||
     (navigator as Navigator & { standalone?: boolean }).standalone === true;
 }
 

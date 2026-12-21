@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { jsPDF } from "jspdf";
+import { saveOrShareFile } from "../services/platform";
 import autoTable from "jspdf-autotable";
 import {
   confirmClassReport,
@@ -127,7 +128,7 @@ export const ClassReports: React.FC<ClassReportsProps> = ({ classNumber, onBack 
   };
 
   const savePdf = (doc: jsPDF, title: string) => {
-    doc.save(`${title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.pdf`);
+    void saveOrShareFile(doc.output('blob'), `${title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.pdf`, title);
   };
 
   const downloadQuarterlyPdf = () => {

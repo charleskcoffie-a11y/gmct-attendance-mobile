@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from "react";
 import { getAppSettings, supabase } from "../supabase";
 import { Download, FileText } from "lucide-react";
+import { isNativeApp, saveOrShareFile } from "../services/platform";
 
 interface RecentAttendanceViewProps {
   classNumber: number;
@@ -410,14 +411,7 @@ export const RecentAttendanceView: React.FC<RecentAttendanceViewProps> = ({ clas
       .map((row) => row.map(escapeCsvValue).join(","))
       .join("\n");
     const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = `attendance-report-${recentSelectedMonth}-${graphMode}.csv`;
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    URL.revokeObjectURL(url);
+    void saveOrShareFile(blob, `attendance-report-${recentSelectedMonth}-${graphMode}.csv`, "Attendance report");
   };
 
   const handlePrintMonthlyReport = () => {
@@ -432,9 +426,10 @@ export const RecentAttendanceView: React.FC<RecentAttendanceViewProps> = ({ clas
         .replace(/>/g, "&gt;")
         .replace(/"/g, "&quot;")
         .replace(/'/g, "&#039;");
-    const reportWindow = window.open("", "_blank");
+    // Inside the store app there are no pop-up windows, so the report is shared as a file instead.
+    const reportWindow = isNativeApp() ? null : window.open("", "_blank");
 
-    if (!reportWindow) {
+    if (!reportWindow && !isNativeApp()) {
       return;
     }
 
@@ -458,9 +453,14 @@ export const RecentAttendanceView: React.FC<RecentAttendanceViewProps> = ({ clas
           .join("")
       : `<tr><td>${recentSelectedClass ? `Class ${escapeHtml(recentSelectedClass)}` : "Selected class"}</td><td>${recentSessionCount}</td><td>${recentAttendanceCount}</td><td>${recentAbsentCount}</td><td>${(recentAttendanceCount / Math.max(recentSessionCount, 1)).toFixed(1)}</td></tr>`;
 
-    reportWindow.document.write(`<!doctype html><html><head><title>Attendance Report - ${escapeHtml(formatMonth(recentSelectedMonth))}</title><style>
+    const reportHtml = `<!doctype html><html><head><title>Attendance Report - ${escapeHtml(formatMonth(recentSelectedMonth))}</title><style>
       body{font-family:Arial,sans-serif;color:#172033;margin:36px;line-height:1.4}h1{margin:0 0 6px;font-size:24px}h2{margin:26px 0 10px;font-size:16px;border-bottom:2px solid #dbe3ef;padding-bottom:6px}.meta{color:#526174;font-size:12px;margin-bottom:18px}.meta span{display:inline-block;margin:0 18px 6px 0}.graph{border:1px solid #dbe3ef;border-radius:8px;padding:14px}.graph-row{display:grid;grid-template-columns:70px 1fr 42px;align-items:center;gap:10px;margin:9px 0;font-size:12px}.bar-track{height:22px;background:#edf1f6;border:1px solid #b8c5d6;border-radius:4px;overflow:hidden}.bar{height:100%;border:1px solid #172033;border-radius:4px;padding-left:7px;box-sizing:border-box;font-weight:bold;line-height:20px;color:#172033}table{width:100%;border-collapse:collapse;font-size:12px}th,td{text-align:left;border-bottom:1px solid #dbe3ef;padding:8px}th{background:#f3f6fa}@media print{body{margin:18mm;-webkit-print-color-adjust:exact;print-color-adjust:exact}.graph{break-inside:avoid}h2{break-after:avoid}}
-    </style></head><body><h1>Attendance Report</h1><div class="meta">${filterSummary.map((item) => `<span>${escapeHtml(item)}</span>`).join("")}</div><h2>Attendance Graph</h2><div class="graph">${graphRows}</div><h2>Attendance Summary</h2><table><thead><tr><th>Class</th><th>Records Submitted</th><th>Present</th><th>Absent</th><th>Average Present</th></tr></thead><tbody>${attendanceRows}</tbody></table></body></html>`);
+    </style></head><body><h1>Attendance Report</h1><div class="meta">${filterSummary.map((item) => `<span>${escapeHtml(item)}</span>`).join("")}</div><h2>Attendance Graph</h2><div class="graph">${graphRows}</div><h2>Attendance Summary</h2><table><thead><tr><th>Class</th><th>Records Submitted</th><th>Present</th><th>Absent</th><th>Average Present</th></tr></thead><tbody>${attendanceRows}</tbody></table></body></html>`;
+    if (!reportWindow) {
+      void saveOrShareFile(new Blob([reportHtml], { type: "text/html" }), `attendance-report-${recentSelectedMonth}.html`, "Attendance report");
+      return;
+    }
+    reportWindow.document.write(reportHtml);
     reportWindow.document.close();
     setTimeout(() => {
       reportWindow.focus();

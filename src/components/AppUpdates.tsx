@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArrowDownToLine, RefreshCw, Sparkles } from 'lucide-react';
 import { applyAppUpdate, watchAppUpdates } from '../services/appUpdateService';
+import { isNativeApp } from '../services/platform';
 
 export default function AppUpdates() {
   const registrationRef = useRef<ServiceWorkerRegistration>();
@@ -16,7 +17,8 @@ export default function AppUpdates() {
     setMessage(error instanceof Error ? error.message : 'App update failed. Check your connection and try again.');
   };
   useEffect(() => {
-    if (!('serviceWorker' in navigator)) return;
+    // Store apps are updated through the App Store / Google Play, not the service worker.
+    if (!('serviceWorker' in navigator) || isNativeApp()) return;
     let cancelled = false;
     navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`, {
       scope: import.meta.env.BASE_URL,
@@ -73,7 +75,7 @@ export default function AppUpdates() {
     }
   };
 
-  if (!('serviceWorker' in navigator)) return null;
+  if (!('serviceWorker' in navigator) || isNativeApp()) return null;
 
   if (needRefresh) {
     return (

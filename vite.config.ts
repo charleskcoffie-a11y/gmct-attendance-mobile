@@ -2,7 +2,10 @@ import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
 
-const base = process.env.GITHUB_ACTIONS === 'true' ? '/gmct-attendance-mobile/' : '/'
+// Native (App Store / Google Play) builds are served from the app bundle root and
+// must not install the PWA service worker. Web builds are unchanged.
+const isNative = process.env.CAPACITOR_BUILD === 'true'
+const base = isNative ? '/' : process.env.GITHUB_ACTIONS === 'true' ? '/gmct-attendance-mobile/' : '/'
 
 // https://vitejs.dev/config/
 export default defineConfig({
@@ -12,7 +15,7 @@ export default defineConfig({
   },
   plugins: [
     react(),
-    VitePWA({
+    !isNative && VitePWA({
       registerType: 'prompt',
       injectRegister: false,
       includeAssets: ['favicon.ico', 'apple-touch-icon.png', 'mask-icon.svg', 'pwa-512x512.svg'],

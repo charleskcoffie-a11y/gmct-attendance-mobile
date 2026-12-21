@@ -160,6 +160,7 @@ export default function Login({ onLogin, onMemberLogin }: LoginProps) {
             <div className="mt-6 text-center text-sm text-slate-300">
               <InstallApp />
               <p className="text-xs mt-2">Contact your administrator for login credentials</p>
+              <a href="/privacy.html" className="mt-3 inline-block text-xs underline text-slate-400 hover:text-slate-200">Privacy policy</a>
             </div>
           </div>
         </div>
