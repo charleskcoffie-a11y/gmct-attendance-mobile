@@ -3,6 +3,7 @@ import { getAppSettings } from '../supabase';
 import { authService } from '../services/authService';
 import { Member } from '../types';
 import InstallApp from './InstallApp';
+import AppCredits from './AppCredits';
 
 interface LoginProps {
   onLogin: (classNumber: number, accessCode: string) => void;
@@ -161,6 +162,7 @@ export default function Login({ onLogin, onMemberLogin }: LoginProps) {
               <InstallApp />
               <p className="text-xs mt-2">Contact your administrator for login credentials</p>
               <a href="/privacy.html" className="mt-3 inline-block text-xs underline text-slate-400 hover:text-slate-200">Privacy policy</a>
+              <AppCredits className="mt-4" />
             </div>
           </div>
         </div>

@@ -1,3 +1,4 @@
+import AppCredits from './AppCredits';
 import { useEffect, useMemo, useState } from 'react';
 import {
   getAllContributionCategories,
@@ -870,6 +871,7 @@ export default function MemberContributions({ member, onMemberUpdated }: MemberC
           </div>
         </section>
       )}
+      <AppCredits className="mt-8 pb-4" />
     </div>
   );
 }
