@@ -27,12 +27,14 @@ SECURITY DEFINER
 SET search_path = public
 AS $$
 DECLARE
+  v_row  jsonb;
   v_code text;
 BEGIN
-  SELECT COALESCE(NULLIF(BTRIM(attendance_admin_password), ''), NULLIF(BTRIM(admin_password), ''))
-    INTO v_code
-  FROM public.app_settings
-  WHERE id = 'app_settings';
+  -- Read through jsonb so this works whether or not the optional
+  -- attendance_admin_password column exists (the live table only has admin_password).
+  SELECT to_jsonb(s) INTO v_row FROM public.app_settings s WHERE s.id = 'app_settings';
+  v_code := COALESCE(NULLIF(BTRIM(v_row ->> 'attendance_admin_password'), ''),
+                     NULLIF(BTRIM(v_row ->> 'admin_password'), ''));
 
   IF v_code IS NULL OR p_password IS NULL THEN
     RETURN false;
@@ -58,9 +60,14 @@ BEGIN
     RAISE EXCEPTION 'New password must be at least 6 characters';
   END IF;
 
-  UPDATE public.app_settings
-     SET attendance_admin_password = BTRIM(p_new)
-   WHERE id = 'app_settings';
+  -- Update whichever admin password column the table has.
+  IF EXISTS (SELECT 1 FROM information_schema.columns
+             WHERE table_schema = 'public' AND table_name = 'app_settings'
+               AND column_name = 'attendance_admin_password') THEN
+    UPDATE public.app_settings SET attendance_admin_password = BTRIM(p_new) WHERE id = 'app_settings';
+  ELSE
+    UPDATE public.app_settings SET admin_password = BTRIM(p_new) WHERE id = 'app_settings';
+  END IF;
   RETURN true;
 END;
 $$;
@@ -73,3 +80,8 @@ GRANT EXECUTE ON FUNCTION public.verify_attendance_admin_password(text) TO anon,
 GRANT EXECUTE ON FUNCTION public.change_attendance_admin_password(text, text) TO anon, authenticated;
 
 COMMIT;
+
+-- Checks (both should return the values shown):
+--   select public.get_app_settings() ? 'admin_password' as leaked;                          -- false
+--   select public.verify_attendance_admin_password(
+--            (select admin_password from public.app_settings where id = 'app_settings')) as ok; -- true

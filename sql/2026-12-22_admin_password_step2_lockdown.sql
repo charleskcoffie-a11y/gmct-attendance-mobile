@@ -32,7 +32,7 @@ $$;
 COMMIT;
 
 -- Check (should fail with "permission denied" when run as anon):
---   set role anon; select attendance_admin_password from public.app_settings; reset role;
+--   set role anon; select admin_password from public.app_settings; reset role;
 
 -- UNDO (restores previous behaviour):
 --   GRANT SELECT, INSERT, UPDATE ON public.app_settings TO anon, authenticated;
