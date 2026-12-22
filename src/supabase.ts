@@ -28,11 +28,8 @@ export const supabase = supabaseConfigError
 
 // Fetch app settings including class access codes
 export async function getAppSettings(): Promise<any> {
-  const { data, error } = await supabase
-    .from('app_settings')
-    .select('*')
-    .eq('id', 'app_settings')
-    .single();
+  // Server function returns every setting except the admin passwords.
+  const { data, error } = await supabase.rpc('get_app_settings');
   
   if (error) {
     console.error('Error fetching app settings:', error);
