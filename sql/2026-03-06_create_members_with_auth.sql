@@ -1,3 +1,6 @@
+-- DO NOT RUN AGAIN: this would bring back the old published default password.
+-- Replaced by sql/2026-12-22_private_member_starter_password.sql
+
 -- Create members table with Supabase Auth integration
 -- This allows members to login using their class_number (converted to email format)
 -- Email format: {class_number}@gmct.member (e.g., a123@gmct.member)

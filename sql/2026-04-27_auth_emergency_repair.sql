@@ -1,3 +1,6 @@
+-- DO NOT RUN AGAIN: this would bring back the old published default password.
+-- Replaced by sql/2026-12-22_private_member_starter_password.sql
+
 -- GMCT auth emergency repair script
 -- Run in Supabase SQL Editor as role postgres
 

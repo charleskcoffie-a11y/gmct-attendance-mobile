@@ -1,3 +1,6 @@
+-- DO NOT RUN AGAIN: this would bring back the old published default password.
+-- Replaced by sql/2026-12-22_private_member_starter_password.sql
+
 -- Repairs member login data by backfilling missing auth emails and creating
 -- missing auth.users rows using the member UUID as the auth user ID.
 --

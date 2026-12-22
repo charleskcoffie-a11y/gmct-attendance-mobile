@@ -42,7 +42,7 @@ $graphics.DrawRectangle($panelBorder, $panelRect)
 $graphics.DrawString('Important:', $bodyBoldFont, $whiteBrush, 112, 790)
 $graphics.DrawString('Every member has a class number, and that class number is your ID for signing in. The church admin must add the account first.', $bodyFont, $mutedBrush, (New-Object System.Drawing.RectangleF(112, 840, 840, 160)))
 $graphics.DrawString('Example username / ID: 121', $bodyFont, $mutedBrush, 112, 1010)
-$graphics.DrawString('First-time password: gmct2026', $bodyFont, $mutedBrush, 112, 1070)
+$graphics.DrawString('First-time password: ask the church office', $bodyFont, $mutedBrush, 112, 1070)
 $graphics.DrawString('After sign in, the first login will ask you to change your password.', $bodyFont, $mutedBrush, (New-Object System.Drawing.RectangleF(112, 1140, 840, 110)))
 
 $graphics.DrawString('Follow the next slides step by step.', $footerFont, $tealBrush, 72, 1770)
