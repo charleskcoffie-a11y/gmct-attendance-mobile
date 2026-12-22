@@ -1,3 +1,6 @@
+-- DO NOT RUN AGAIN: this would bring back the old published default password.
+-- Replaced by sql/2026-12-22_private_member_starter_password.sql
+
 -- Sync auth.users IDs to match members table IDs
 -- This ensures the member UUID is the single source of truth across all tables
 

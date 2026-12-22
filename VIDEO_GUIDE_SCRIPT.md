@@ -32,7 +32,7 @@ The member portal image is a representative demo screen.
 - There is no self-service sign-up page in the app.
 - An admin must add the member first.
 - Members sign in with their member number or ID.
-- The default first-time password is gmct2026.
+- The default first-time password is the starter password the church gave you.
 - On first login, the app asks the member to set a new password.
 - The new password must be at least 6 characters.
 
@@ -44,9 +44,9 @@ First, please note that you do not create your own account inside the app. Your 
 
 When your account is ready, you will receive your member number or member ID. That member number or ID is your username.
 
-Your first default password is gmct2026.
+Your first default password is the starter password the church gave you.
 
-To sign in, open GMCT Connect. In the first box, enter your member number or ID. In the second box, enter the default password gmct2026. Then tap Sign In.
+To sign in, open GMCT Connect. In the first box, enter your member number or ID. In the second box, enter the starter password the church gave you. Then tap Sign In.
 
 If this is your first login, the app will ask you to change your password. Type your new password, confirm it, and tap Update Password. Your new password must be at least 6 characters.
 
@@ -68,7 +68,7 @@ If your login does not work, please contact the church admin to confirm that you
 
 ### Scene 3: Show Login Screen
 
-"When the app opens, you will see the login page. In the Member Number or ID box, enter the member number or ID given to you. In the Password box, enter your default password, which is gmct2026. Then tap Sign In."
+"When the app opens, you will see the login page. In the Member Number or ID box, enter the member number or ID given to you. In the Password box, enter your default password, which is the starter password the church gave you. Then tap Sign In."
 
 ### Scene 4: First Password Change
 
@@ -115,9 +115,9 @@ First, please note that members do not sign up by themselves in the app. Your ch
 
 When your account is ready, use your member number or ID as your username.
 
-Your default first password is gmct2026.
+Your default first password is the starter password the church gave you.
 
-Open the app, enter your member number or ID, enter gmct2026 as the password, and tap Sign In.
+Open the app, enter your member number or ID, enter the starter password the church gave you, and tap Sign In.
 
 The first time you log in, you will be asked to set a new password. Enter your new password, confirm it, and tap Update Password. Your new password must be at least 6 characters.
 
@@ -134,7 +134,7 @@ If you cannot log in, please contact the church admin for help."
 GMCT Connect is now ready for members to use.
 
 Use your member number or ID as your username.
-Your first password is gmct2026.
+Your first password is the starter password the church gave you.
 The first time you log in, you will be asked to change your password.
 
 To install on iPhone: open in Safari, tap Share, then Add to Home Screen.
@@ -166,7 +166,7 @@ Show:
 Use the login screenshot with the member number filled in.
 
 Say:
-"When your account is ready, enter your member number or ID in the first box. Then enter your default password, which is gmct2026. After that, tap Sign In."
+"When your account is ready, enter your member number or ID in the first box. Then enter your default password, which is the starter password the church gave you. After that, tap Sign In."
 
 ### Shot 4: First-Time Password Change
 
@@ -223,7 +223,7 @@ Say:
 
 - Keep the full video between 45 and 90 seconds.
 - Zoom in on the username and password fields when you explain login.
-- Keep gmct2026 on screen long enough for members to read it.
+- Do not show or say the starter password in the video.
 - Use large text on title cards so older members can read easily.
 - Pause for one second between scenes so the video feels clear and calm.
 
@@ -237,11 +237,11 @@ Please remember, you do not sign up by yourself in the app. The church admin mus
 
 When your account is ready, use your member number or ID to sign in.
 
-Your first password is gmct2026.
+Your first password is the starter password the church gave you.
 
 Open the app.
 Type your member number or ID.
-Type gmct2026 as your password.
+Type the starter password the church gave you.
 Then tap Sign In.
 
 The first time you sign in, the app will ask you to set a new password.
@@ -267,7 +267,7 @@ Thank you."
 
 "Church family, GMCT Connect is ready for use.
 Use your member number or ID to sign in.
-Your first password is gmct2026.
+Your first password is the starter password the church gave you.
 The first time you log in, you will change your password.
 If you use iPhone, open it in Safari and add it to your home screen.
 If you use Android, open it in Chrome and add it to your home screen.

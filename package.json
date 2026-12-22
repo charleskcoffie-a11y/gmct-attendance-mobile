@@ -9,6 +9,8 @@
     "preview": "vite preview",
     "build:native": "tsc && CAPACITOR_BUILD=true vite build && cap sync",
     "test:attendance": "node --test tests/attendance.test.mjs",
+    "test:starter-password": "node --test tests/starterPassword.test.mjs",
+    "test:privacy": "node --test tests/memberPrivacy.test.mjs",
     "test:updates": "node --test tests/appUpdates.test.mjs",
     "lint": "eslint . --ext ts,tsx --report-unused-disable-directives --max-warnings 0"
   },

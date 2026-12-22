@@ -1,5 +1,6 @@
 // Supabase Service for GMCT Attendance Mobile App
 import { createClient } from '@supabase/supabase-js';
+import { MEMBER_COLUMNS } from './memberColumns';
 import { Member, MemberContribution, MemberContributionInput } from './types';
 import type { SavedMemberStatus } from './attendanceStatus';
 
@@ -98,7 +99,7 @@ export async function getActiveLeaderAssignments(): Promise<Array<{ leader: Lead
   }))];
   let numberedMembers: Member[] = [];
   if (numbers.length > 0) {
-    const result = await supabase.from('members').select('*').in('member_number', numbers);
+    const result = await supabase.from('members').select(MEMBER_COLUMNS).in('member_number', numbers);
     if (result.error) {
       console.error('Error resolving leader member numbers:', result.error);
       throw result.error;
@@ -116,7 +117,7 @@ export async function getActiveLeaderAssignments(): Promise<Array<{ leader: Lead
       if (!email) return { leader };
       const result = await supabase
         .from('members')
-        .select('*')
+        .select(MEMBER_COLUMNS)
         .ilike('email', email.replace(/[\\%_]/g, '\\$&'));
       if (result.error) {
         console.error('Error resolving leader member email:', result.error);
@@ -136,7 +137,7 @@ export async function getClassMembers(classNumber: number, includeMemberEmail?: 
   const [membersResult, leaderAssignments] = await Promise.all([
     supabase
       .from('members')
-      .select('*')
+      .select(MEMBER_COLUMNS)
       .eq('class_number', classNumber.toString())
       .eq('active', true)
       .order('name', { ascending: true }),
@@ -168,7 +169,7 @@ export async function getClassMembers(classNumber: number, includeMemberEmail?: 
   if (email && !alreadyIncluded && !assignedByEmail) {
     const { data, error } = await supabase
       .from('members')
-      .select('*')
+      .select(MEMBER_COLUMNS)
       .eq('active', true)
       .ilike('email', email.replace(/[\\%_]/g, '\\$&'));
     if (error) {
@@ -205,14 +206,7 @@ export async function saveMember(member: Member) {
         name: member.name,
         class_number: member.class_number,
         member_number: member.member_number,
-        address: member.address,
-        city: member.city,
-        province: member.province,
-        postal_code: member.postal_code,
         phone: member.phone || member.phoneNumber,
-        date_of_birth: member.date_of_birth,
-        dob_month: member.dob_month,
-        dob_day: member.dob_day,
         day_born: member.day_born,
         active: member.is_active
       })
@@ -230,14 +224,7 @@ export async function saveMember(member: Member) {
         name: member.name,
         class_number: member.class_number,
         member_number: member.member_number,
-        address: member.address,
-        city: member.city,
-        province: member.province,
-        postal_code: member.postal_code,
         phone: member.phone || member.phoneNumber,
-        date_of_birth: member.date_of_birth,
-        dob_month: member.dob_month,
-        dob_day: member.dob_day,
         day_born: member.day_born,
         active: member.is_active ?? true
       });
@@ -252,18 +239,11 @@ export async function saveMember(member: Member) {
 // Member self-service profile update
 export async function updateMemberProfile(
   memberId: string,
-  updates: Partial<Pick<Member, 'name' | 'phone' | 'address' | 'city' | 'province' | 'postal_code' | 'date_of_birth' | 'dob_month' | 'dob_day' | 'day_born'>>
+  updates: Partial<Pick<Member, 'name' | 'phone' | 'day_born'>>
 ) {
   const payload = {
     name: updates.name?.trim(),
     phone: updates.phone?.trim() || null,
-    address: updates.address?.trim() || null,
-    city: updates.city?.trim() || null,
-    province: updates.province?.trim() || null,
-    postal_code: updates.postal_code?.trim() || null,
-    date_of_birth: updates.date_of_birth?.trim() || null,
-    dob_month: updates.dob_month ?? null,
-    dob_day: updates.dob_day ?? null,
     day_born: updates.day_born?.trim() || null,
   };
 
@@ -271,7 +251,7 @@ export async function updateMemberProfile(
     .from('members')
     .update(payload)
     .eq('id', memberId)
-    .select('*')
+    .select(MEMBER_COLUMNS)
     .single();
 
   if (error) {
@@ -282,76 +262,24 @@ export async function updateMemberProfile(
   return data;
 }
 
-// Admin utility: reset a member's auth password to the default.
+// Admin utility: reset a member's login to the church's starter password, creating
+// the login if they have none. The password itself is only stored in the database.
 export async function resetMemberPasswordToDefault(memberId: string, adminCode: string) {
   const { data, error } = await supabase.rpc('reset_member_password_to_default', {
     p_member_id: memberId,
     p_admin_code: adminCode,
   });
 
-  if (!error) {
-    if (data?.error) {
-      throw new Error(data.error);
-    }
-
-    return data;
+  if (error) {
+    console.error('Error resetting member password:', error);
+    throw error;
   }
 
-  // Backward-compatible fallback for environments that still rely on the
-  // older edge function deployment.
-  console.warn('RPC password reset failed, falling back to edge function:', error);
-
-  const { data: fallbackData, error: fallbackError } = await supabase.functions.invoke('reset-member-password', {
-    body: {
-      memberId,
-      adminCode,
-    },
-  });
-
-  if (fallbackError) {
-    console.error('Error resetting member password:', fallbackError);
-    throw fallbackError;
+  if (data?.error) {
+    throw new Error(data.error);
   }
 
-  if (fallbackData?.error) {
-    throw new Error(fallbackData.error);
-  }
-
-  return fallbackData;
-}
-
-// Admin utility: bulk create auth accounts for all members who don't have them
-export async function bulkCreateMemberAuth(adminCode: string) {
-  const { data, error } = await supabase.rpc('repair_member_auth_accounts', {
-    p_admin_code: adminCode,
-  });
-
-  if (!error) {
-    if (data?.error) {
-      throw new Error(data.error);
-    }
-
-    return data;
-  }
-
-  console.warn('RPC bulk member auth repair failed, falling back to edge function:', error);
-
-  const { data: fallbackData, error: fallbackError } = await supabase.functions.invoke('bulk-create-member-auth', {
-    body: {
-      adminCode,
-    },
-  });
-
-  if (fallbackError) {
-    console.error('Error bulk creating member auth:', fallbackError);
-    throw fallbackError;
-  }
-
-  if (fallbackData?.error) {
-    throw new Error(fallbackData.error);
-  }
-
-  return fallbackData;
+  return data;
 }
 
 function normalizeContributionCategory(value: string | null | undefined): MemberContribution['category'] {
@@ -1132,116 +1060,6 @@ export async function confirmClassReport(
   }
 
   return data;
-}
-
-// Get all class leaders
-export async function getClassLeaders() {
-  const { data, error } = await supabase
-    .from('class_leaders')
-    .select('*')
-    .order('username', { ascending: true });
-  
-  if (error) {
-    console.error('Error fetching class leaders:', error);
-    return [];
-  }
-  
-  // Map from snake_case DB fields to camelCase
-  return (data || []).map((cl: any) => ({
-    id: cl.id,
-    username: cl.username,
-    password: cl.password,
-    classNumber: cl.class_number,
-    accessCode: cl.access_code,
-    fullName: cl.full_name,
-    phone: cl.phone,
-    email: cl.email,
-    active: cl.active,
-    createdBy: cl.created_by,
-    updatedBy: cl.updated_by,
-    lastUpdated: cl.last_updated,
-    created_at: cl.created_at
-  }));
-}
-
-// Add new class leader
-export async function addClassLeader(leaderData: {
-  username: string;
-  password: string;
-  classNumber?: string;
-  accessCode?: string;
-  fullName?: string;
-  phone?: string;
-  email?: string;
-}) {
-  const { data, error } = await supabase
-    .from('class_leaders')
-    .insert({
-      username: leaderData.username,
-      password: leaderData.password,
-      class_number: leaderData.classNumber,
-      access_code: leaderData.accessCode,
-      full_name: leaderData.fullName,
-      phone: leaderData.phone,
-      email: leaderData.email,
-      active: true
-    })
-    .select()
-    .single();
-  
-  if (error) {
-    console.error('Error adding class leader:', error);
-    throw error;
-  }
-  
-  return data;
-}
-
-// Update class leader
-export async function updateClassLeader(id: string, leaderData: {
-  username?: string;
-  password?: string;
-  classNumber?: string;
-  accessCode?: string;
-  fullName?: string;
-  phone?: string;
-  email?: string;
-}) {
-  const updateData: any = {};
-  if (leaderData.username) updateData.username = leaderData.username;
-  if (leaderData.password) updateData.password = leaderData.password;
-  if (leaderData.classNumber) updateData.class_number = leaderData.classNumber;
-  if (leaderData.accessCode) updateData.access_code = leaderData.accessCode;
-  if (leaderData.fullName) updateData.full_name = leaderData.fullName;
-  if (leaderData.phone) updateData.phone = leaderData.phone;
-  if (leaderData.email) updateData.email = leaderData.email;
-
-  const { data, error } = await supabase
-    .from('class_leaders')
-    .update(updateData)
-    .eq('id', id)
-    .select()
-    .single();
-  
-  if (error) {
-    console.error('Error updating class leader:', error);
-    throw error;
-  }
-  
-  return data;
-}
-
-// Delete class leader
-export async function deleteClassLeader(id: string) {
-  const { error } = await supabase
-    .from('class_leaders')
-    .delete()
-    .eq('id', id);
-  
-  if (error) {
-    console.error('Error deleting class leader:', error);
-    throw error;
-  }
 }
 
 // Get absence summary for a date range and absence types

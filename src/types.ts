@@ -9,15 +9,8 @@ export interface Member {
   classLeaderName?: string;
   class_number?: string;
   member_number?: string;
-  address?: string;
-  city?: string;
-  province?: string;
-  postal_code?: string;
   phone?: string;
   phoneNumber?: string;    // For internal use, maps to phone
-  date_of_birth?: string;  // ISO date format (YYYY-MM-DD)
-  dob_month?: number;      // Month (1-12)
-  dob_day?: number;        // Day (1-31)
   day_born?: string;       // Day of week born (Sunday-Saturday)
   active?: boolean;        // Active member status
   is_active?: boolean;     // Backward-compatible alias used by existing UI flows
@@ -86,7 +79,6 @@ export interface AppSettings {
 
 export interface ClassSession {
   classNumber: number;
-  accessCode: string;
   loginTime: string;
   classLeaderId?: string;
   classLeaderName?: string;
@@ -95,9 +87,7 @@ export interface ClassSession {
 export interface ClassLeader {
   id: string;
   username: string;
-  password?: string;
   classNumber?: string;
-  accessCode?: string;
   fullName?: string;
   phone?: string;
   email?: string;
@@ -247,9 +237,7 @@ export interface Database {
         Row: {
           id: string;
           username: string;
-          password?: string;
           class_number?: string;
-          access_code?: string;
           full_name?: string;
           phone?: string;
           email?: string;

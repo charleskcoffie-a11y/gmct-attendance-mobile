@@ -60,9 +60,19 @@ function App() {
     const savedSession = localStorage.getItem('classSession');
     const savedMemberSession = localStorage.getItem('memberSession');
 
+    // Screens saved by an older version have no server session behind them, so ask
+    // for one sign-in instead of opening pages that cannot load anything.
+    const signOutIfNoSession = async (kind: 'admin' | 'member') => {
+      if (!(await authService.hasSessionFor(kind))) handleLogout();
+    };
+
     if (savedSession) {
       try {
         const parsed = JSON.parse(savedSession);
+        // Older versions kept the admin password here.
+        delete parsed.accessCode;
+        localStorage.setItem('classSession', JSON.stringify(parsed));
+        void signOutIfNoSession(parsed.classNumber === -1 ? 'admin' : 'member');
         // Class leader session takes priority — clear any stale member session
         localStorage.removeItem('memberSession');
         setMemberSession(null);
@@ -79,6 +89,7 @@ function App() {
       try {
         const parsedMember = JSON.parse(savedMemberSession);
         setMemberSession(parsedMember);
+        void signOutIfNoSession('member');
         void refreshMemberSession();
       } catch (error) {
         console.error('Error loading member session:', error);
@@ -96,10 +107,9 @@ function App() {
     }
   }, [classView]);
 
-  const handleLogin = (classNumber: number, accessCode: string) => {
+  const handleLogin = (classNumber: number) => {
     const newSession: ClassSession = {
       classNumber,
-      accessCode,
       loginTime: new Date().toISOString()
     };
     // Clear any stale member session so class leader view takes priority

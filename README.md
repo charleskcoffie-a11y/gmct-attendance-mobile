@@ -68,7 +68,7 @@ The production build will be in the `dist` folder.
 
 1. **Login**
    - Enter your member number/ID as username (e.g., `123`)
-   - First-time default password is `gmct2026`
+   - First-time default password is the starter password the church gave you
    - Change your password after first login
 
 2. **Mark Attendance**
@@ -264,7 +264,7 @@ and recovery-screen regression tests.
 ### Can't log in
 
 - Make sure username is your member number/ID (not class name)
-- Use `gmct2026` for first-time login
+- Use the starter password the church gave you for first-time login
 - Check internet connection and try again
 
 ## Support
