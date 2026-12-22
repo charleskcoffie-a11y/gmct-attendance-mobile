@@ -29,6 +29,7 @@ function classMemberService(members, leaders, failTable) {
       const query = {
         select(columns) {
           if (table === 'class_leaders') assert.equal(columns, 'id, email, class_number, full_name, username');
+          else assert.equal(columns, 'member-columns');
           return query;
         },
         eq(column, value) {
@@ -59,6 +60,7 @@ function classMemberService(members, leaders, failTable) {
   const exports = {};
   new Function('require', 'exports', 'testEnv', supabaseCode)(
     name => {
+      if (name === './memberColumns') return { MEMBER_COLUMNS: 'member-columns' };
       assert.equal(name, '@supabase/supabase-js');
       return { createClient: () => client };
     },
@@ -179,7 +181,7 @@ test('leader login mapping uses the same resolved member identity as attendance'
   }).outputText;
   const exports = {};
   new Function('require', 'exports', code)(name =>
-    name === '../supabase' ? getClassMembers : createRequire(import.meta.url)(name), exports);
+    name === '../supabase' ? getClassMembers : name === '../memberColumns' ? {} : createRequire(import.meta.url)(name), exports);
   const service = new exports.AuthService();
   assert.equal((await service.resolveClassLeaderMapping('938', 'james@example.test')).classNumber, 1);
   assert.equal((await service.resolveClassLeaderMapping('201', '201@gmct.member')).classNumber, 14);

@@ -3,6 +3,7 @@
 
 import { createClient } from '@supabase/supabase-js';
 import { getActiveLeaderAssignments, supabase } from '../supabase';
+import { MEMBER_COLUMNS } from '../memberColumns';
 import { Member } from '../types';
 
 interface ClassLeaderMapping {
@@ -23,12 +24,6 @@ interface MemberAuthRow {
 interface MemberInfoRow extends MemberAuthRow {
   name: string;
   phone?: string | null;
-  address?: string | null;
-  city?: string | null;
-  province?: string | null;
-  date_of_birth?: string | null;
-  dob_month?: number | null;
-  dob_day?: number | null;
   day_born?: string | null;
   dev_fund_pledge?: boolean | null;
 }
@@ -277,7 +272,7 @@ export class AuthService {
 
       const { data: rawMemberRows, error } = await supabase
         .from('members')
-        .select('id, name, email, class_number, member_number, phone, address, city, province, date_of_birth, dob_month, dob_day, day_born, active, dev_fund_pledge, created_at')
+        .select(MEMBER_COLUMNS)
         .or(`id.eq.${user.id},email.ilike.${user.email}`)
         .order('created_at', { ascending: false, nullsFirst: false })
         .limit(20);
@@ -308,12 +303,6 @@ export class AuthService {
         classLeaderId: leaderMapping.classLeaderId,
         classLeaderName: leaderMapping.classLeaderName,
         phone: data.phone ?? undefined,
-        address: data.address ?? undefined,
-        city: data.city ?? undefined,
-        province: data.province ?? undefined,
-        date_of_birth: data.date_of_birth ?? undefined,
-        dob_month: data.dob_month ?? undefined,
-        dob_day: data.dob_day ?? undefined,
         day_born: data.day_born ?? undefined,
         active: data.active ?? undefined,
         is_active: data.active ?? undefined,

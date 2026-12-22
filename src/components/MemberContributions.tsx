@@ -102,13 +102,6 @@ export default function MemberContributions({ member, onMemberUpdated }: MemberC
   const [profileForm, setProfileForm] = useState({
     name: member.name || '',
     phone: member.phone || '',
-    address: member.address || '',
-    city: member.city || '',
-    province: member.province || '',
-    postal_code: member.postal_code || '',
-    date_of_birth: member.date_of_birth || '',
-    dob_month: member.dob_month?.toString() || '',
-    dob_day: member.dob_day?.toString() || '',
     day_born: member.day_born || '',
   });
   const [profileLoading, setProfileLoading] = useState(false);
@@ -135,13 +128,6 @@ export default function MemberContributions({ member, onMemberUpdated }: MemberC
     setProfileForm({
       name: member.name || '',
       phone: member.phone || '',
-      address: member.address || '',
-      city: member.city || '',
-      province: member.province || '',
-      postal_code: member.postal_code || '',
-      date_of_birth: member.date_of_birth || '',
-      dob_month: member.dob_month?.toString() || '',
-      dob_day: member.dob_day?.toString() || '',
       day_born: member.day_born || '',
     });
   }, [member]);
@@ -290,13 +276,6 @@ export default function MemberContributions({ member, onMemberUpdated }: MemberC
       const updated = await updateMemberProfile(member.id, {
         name: profileForm.name,
         phone: profileForm.phone,
-        address: profileForm.address,
-        city: profileForm.city,
-        province: profileForm.province,
-        postal_code: profileForm.postal_code,
-        date_of_birth: profileForm.date_of_birth,
-        dob_month: profileForm.dob_month ? parseInt(profileForm.dob_month) : undefined,
-        dob_day: profileForm.dob_day ? parseInt(profileForm.dob_day) : undefined,
         day_born: profileForm.day_born,
       });
 
@@ -304,13 +283,6 @@ export default function MemberContributions({ member, onMemberUpdated }: MemberC
         ...member,
         name: updated.name,
         phone: updated.phone || undefined,
-        address: updated.address || undefined,
-        city: updated.city || undefined,
-        province: updated.province || undefined,
-        postal_code: updated.postal_code || undefined,
-        date_of_birth: updated.date_of_birth || undefined,
-        dob_month: updated.dob_month,
-        dob_day: updated.dob_day,
         day_born: updated.day_born || undefined,
         updated_at: updated.updated_at || undefined,
       });
@@ -683,77 +655,6 @@ export default function MemberContributions({ member, onMemberUpdated }: MemberC
                         onChange={(e) => setProfileForm((prev) => ({ ...prev, phone: e.target.value }))}
                         className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-white focus:border-cyan-400 focus:outline-none"
                       />
-                    </label>
-                    <label className="text-sm text-slate-200 md:col-span-2">
-                      Address
-                      <input
-                        type="text"
-                        value={profileForm.address}
-                        onChange={(e) => setProfileForm((prev) => ({ ...prev, address: e.target.value }))}
-                        className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-white focus:border-cyan-400 focus:outline-none"
-                      />
-                    </label>
-                    <label className="text-sm text-slate-200">
-                      City
-                      <input
-                        type="text"
-                        value={profileForm.city}
-                        onChange={(e) => setProfileForm((prev) => ({ ...prev, city: e.target.value }))}
-                        className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-white focus:border-cyan-400 focus:outline-none"
-                      />
-                    </label>
-                    <label className="text-sm text-slate-200">
-                      Province
-                      <input
-                        type="text"
-                        value={profileForm.province}
-                        onChange={(e) => setProfileForm((prev) => ({ ...prev, province: e.target.value }))}
-                        className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-white focus:border-cyan-400 focus:outline-none"
-                      />
-                    </label>
-                    <label className="text-sm text-slate-200">
-                      Postal Code
-                      <input
-                        type="text"
-                        value={profileForm.postal_code}
-                        onChange={(e) => setProfileForm((prev) => ({ ...prev, postal_code: e.target.value }))}
-                        className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-white focus:border-cyan-400 focus:outline-none"
-                      />
-                    </label>
-                    <label className="text-sm text-slate-200">
-                      Birth Month
-                      <select
-                        value={profileForm.dob_month}
-                        onChange={(e) => setProfileForm((prev) => ({ ...prev, dob_month: e.target.value }))}
-                        className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-white focus:border-cyan-400 focus:outline-none"
-                      >
-                        <option value="">Select Month</option>
-                        <option value="1">January</option>
-                        <option value="2">February</option>
-                        <option value="3">March</option>
-                        <option value="4">April</option>
-                        <option value="5">May</option>
-                        <option value="6">June</option>
-                        <option value="7">July</option>
-                        <option value="8">August</option>
-                        <option value="9">September</option>
-                        <option value="10">October</option>
-                        <option value="11">November</option>
-                        <option value="12">December</option>
-                      </select>
-                    </label>
-                    <label className="text-sm text-slate-200">
-                      Birth Day
-                      <select
-                        value={profileForm.dob_day}
-                        onChange={(e) => setProfileForm((prev) => ({ ...prev, dob_day: e.target.value }))}
-                        className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-white focus:border-cyan-400 focus:outline-none"
-                      >
-                        <option value="">Select Day</option>
-                        {Array.from({ length: 31 }, (_, i) => i + 1).map((day) => (
-                          <option key={day} value={day.toString()}>{day}</option>
-                        ))}
-                      </select>
                     </label>
                     <label className="text-sm text-slate-200">
                       Day Born

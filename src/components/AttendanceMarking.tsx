@@ -21,15 +21,7 @@ interface MemberFormData {
   id?: string;
   name: string;
   member_number?: string;
-  address?: string;
-  city?: string;
-  province?: string;
-  postal_code?: string;
   phoneNumber?: string;
-  date_of_birth?: string;
-  dob_day?: string;
-  dob_month?: string;
-  dob_year?: string;
   day_born?: string;
   is_active?: boolean;
 }
@@ -77,14 +69,7 @@ export const AttendanceMarking: React.FC<AttendanceMarkingProps> = ({
   const [memberFormData, setMemberFormData] = useState<MemberFormData>({
     name: "",
     member_number: "",
-    address: "",
-    city: "",
-    province: "",
     phoneNumber: "",
-    date_of_birth: "",
-    dob_day: "",
-    dob_month: "",
-    dob_year: "",
     day_born: ""
   });
   const [existingAttendance, setExistingAttendance] = useState<any>(null);
@@ -185,18 +170,6 @@ export const AttendanceMarking: React.FC<AttendanceMarkingProps> = ({
     }
   };
 
-  const parseDateParts = (dateStr?: string) => {
-    if (!dateStr) {
-      return { year: "", month: "", day: "" };
-    }
-    const [year, month, day] = dateStr.split("-");
-    return {
-      year: year || "",
-      month: month || "",
-      day: day || ""
-    };
-  };
-
   const updateMemberStatus = (memberId: string, status: "present" | "absent") => {
     if (attendanceLoading || attendanceLoadFailed || members.find(m => String(m.id) === memberId)?.selfMarked) return;
     // If duplicate warning exists, show modal and block selection
@@ -237,15 +210,7 @@ export const AttendanceMarking: React.FC<AttendanceMarkingProps> = ({
     setMemberFormData({
       name: "",
       member_number: "",
-      address: "",
-      city: "",
-      province: "",
-      postal_code: "",
       phoneNumber: "",
-      date_of_birth: "",
-      dob_day: "",
-      dob_month: "",
-      dob_year: "",
       day_born: getCurrentDayOfWeek(),
       is_active: true
     });
@@ -253,35 +218,18 @@ export const AttendanceMarking: React.FC<AttendanceMarkingProps> = ({
   };
 
   const handleEditMember = (member: MemberWithStatus) => {
-    const dateParts = parseDateParts(member.date_of_birth);
     setEditingMember({
       id: member.id?.toString(),
       name: member.name,
       member_number: member.member_number || "",
-      address: member.address || "",
-      city: member.city || "",
-      province: member.province || "",
-      postal_code: member.postal_code || "",
       phoneNumber: member.phone || member.phoneNumber || "",
-      date_of_birth: member.date_of_birth || "",
-      dob_day: member.dob_day ? String(member.dob_day) : (dateParts.day || ""),
-      dob_month: member.dob_month ? String(member.dob_month) : (dateParts.month || ""),
-      dob_year: dateParts.year || "",
       is_active: member.is_active ?? true
     });
     setMemberFormData({
       id: member.id?.toString(),
       name: member.name,
       member_number: member.member_number || "",
-      address: member.address || "",
-      city: member.city || "",
-      province: member.province || "",
-      postal_code: member.postal_code || "",
       phoneNumber: member.phone || member.phoneNumber || "",
-      date_of_birth: member.date_of_birth || "",
-      dob_day: member.dob_day ? String(member.dob_day) : (dateParts.day || ""),
-      dob_month: member.dob_month ? String(member.dob_month) : (dateParts.month || ""),
-      dob_year: dateParts.year || "",
       day_born: member.day_born || "",
       is_active: member.is_active ?? true
     });
@@ -301,22 +249,12 @@ export const AttendanceMarking: React.FC<AttendanceMarkingProps> = ({
         ? members.find((m) => m.id?.toString() === editingMember?.id)
         : undefined;
 
-      const existingDateParts = parseDateParts(currentMember?.date_of_birth);
-      const dobMonth = memberFormData.dob_month || existingDateParts.month || currentMember?.dob_month || "";
-      const dobDay = memberFormData.dob_day || existingDateParts.day || currentMember?.dob_day || "";
-
       const newMember: Member = {
         id: editingMember?.id || "",
         name: isAdminView || !isEditing ? memberFormData.name : (currentMember?.name || memberFormData.name),
         class_number: classNumber.toString(),
         member_number: isAdminView || !isEditing ? memberFormData.member_number : currentMember?.member_number,
-        address: memberFormData.address || currentMember?.address,
-        city: isAdminView || !isEditing ? memberFormData.city : currentMember?.city,
-        province: isAdminView || !isEditing ? memberFormData.province : currentMember?.province,
-        postal_code: isAdminView || !isEditing ? memberFormData.postal_code : currentMember?.postal_code,
         phoneNumber: memberFormData.phoneNumber || currentMember?.phone || currentMember?.phoneNumber,
-        dob_month: dobMonth ? Number(dobMonth) : undefined,
-        dob_day: dobDay ? Number(dobDay) : undefined,
         day_born: memberFormData.day_born || currentMember?.day_born,
         is_active: memberFormData.is_active ?? currentMember?.is_active ?? true
       };
@@ -329,15 +267,7 @@ export const AttendanceMarking: React.FC<AttendanceMarkingProps> = ({
       setMemberFormData({
         name: "",
         member_number: "",
-        address: "",
-        city: "",
-        province: "",
-        postal_code: "",
         phoneNumber: "",
-        date_of_birth: "",
-        dob_day: "",
-        dob_month: "",
-        dob_year: "",
         day_born: "",
         is_active: true
       });
@@ -758,115 +688,6 @@ export const AttendanceMarking: React.FC<AttendanceMarkingProps> = ({
                   </div>
                   <div>
                     <label className="block text-sm font-semibold text-slate-300 mb-2">
-                      Address
-                    </label>
-                    <input
-                      type="text"
-                      value={memberFormData.address || ""}
-                      onChange={(e) =>
-                        setMemberFormData({ ...memberFormData, address: e.target.value })
-                      }
-                      className="w-full px-3 py-2 bg-slate-700 border border-slate-600 text-white rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                      placeholder="Address"
-                    />
-                  </div>
-                  {isAdminView && (
-                    <>  
-                      <div className="grid grid-cols-2 gap-3">
-                        <div>
-                          <label className="block text-sm font-semibold text-slate-300 mb-2">
-                            City
-                          </label>
-                          <input
-                            type="text"
-                            value={memberFormData.city || ""}
-                            onChange={(e) =>
-                              setMemberFormData({ ...memberFormData, city: e.target.value })
-                            }
-                            className="w-full px-3 py-2 bg-slate-700 border border-slate-600 text-white rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                            placeholder="City"
-                          />
-                        </div>
-                        <div>
-                          <label className="block text-sm font-semibold text-slate-300 mb-2">
-                            Province
-                          </label>
-                          <input
-                            type="text"
-                            value={memberFormData.province || ""}
-                            onChange={(e) =>
-                              setMemberFormData({ ...memberFormData, province: e.target.value })
-                            }
-                            className="w-full px-3 py-2 bg-slate-700 border border-slate-600 text-white rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                            placeholder="Province"
-                          />
-                        </div>
-                      </div>
-                      <div>
-                        <label className="block text-sm font-semibold text-slate-300 mb-2">
-                          Postal Code
-                        </label>
-                        <input
-                          type="text"
-                          value={memberFormData.postal_code || ""}
-                          onChange={(e) =>
-                            setMemberFormData({ ...memberFormData, postal_code: e.target.value })
-                          }
-                          className="w-full px-3 py-2 bg-slate-700 border border-slate-600 text-white rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                          placeholder="Postal code"
-                        />
-                      </div>
-                    </>
-                  )}
-                  <div className="grid grid-cols-2 gap-3">
-                    <div>
-                      <label className="block text-sm font-semibold text-slate-300 mb-2">
-                        Birth Day
-                      </label>
-                      <select
-                        value={memberFormData.dob_day || ""}
-                        onChange={(e) =>
-                          setMemberFormData({ ...memberFormData, dob_day: e.target.value })
-                        }
-                        className="w-full px-3 py-2 bg-slate-700 border border-slate-600 text-white rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                      >
-                        <option value="">Select Day</option>
-                        {Array.from({ length: 31 }, (_, i) => i + 1).map((day) => (
-                          <option key={day} value={day}>
-                            {day}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                    <div>
-                      <label className="block text-sm font-semibold text-slate-300 mb-2">
-                        Birth Month
-                      </label>
-                      <select
-                        value={memberFormData.dob_month || ""}
-                        onChange={(e) =>
-                          setMemberFormData({ ...memberFormData, dob_month: e.target.value })
-                        }
-                        className="w-full px-3 py-2 bg-slate-700 border border-slate-600 text-white rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                      >
-                        <option value="">Select Month</option>
-                        <option value="1">January</option>
-                        <option value="2">February</option>
-                        <option value="3">March</option>
-                        <option value="4">April</option>
-                        <option value="5">May</option>
-                        <option value="6">June</option>
-                        <option value="7">July</option>
-                        <option value="8">August</option>
-                        <option value="9">September</option>
-                        <option value="10">October</option>
-                        <option value="11">November</option>
-                        <option value="12">December</option>
-                      </select>
-                    </div>
-                  </div>
-                  <div>
-                    <label className="block text-sm font-semibold text-slate-300 mb-2">
                       Day Born (Day of Week)
                     </label>
                     <select
@@ -915,15 +736,7 @@ export const AttendanceMarking: React.FC<AttendanceMarkingProps> = ({
                         setMemberFormData({
                           name: "",
                           member_number: "",
-                          address: "",
-                          city: "",
-                          province: "",
-                          postal_code: "",
                           phoneNumber: "",
-                          date_of_birth: "",
-                          dob_day: "",
-                          dob_month: "",
-                          dob_year: "",
                           day_born: "",
                           is_active: true
                         });

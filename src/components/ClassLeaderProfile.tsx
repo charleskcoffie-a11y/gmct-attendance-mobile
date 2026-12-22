@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { supabase } from "../supabase";
 import { ClassLeader } from "../types";
-import { AlertCircle, CheckCircle, Save, Lock, Mail, Phone, User, Key } from "lucide-react";
+import { AlertCircle, CheckCircle, Save, Lock, Mail, Phone, User } from "lucide-react";
 
 interface ClassLeaderProfileProps {
   classNumber: number;
@@ -16,12 +16,6 @@ export const ClassLeaderProfile: React.FC<ClassLeaderProfileProps> = ({
   const [success, setSuccess] = useState<string | null>(null);
   const [formData, setFormData] = useState<Partial<ClassLeader>>({});
   const [hasChanges, setHasChanges] = useState(false);
-  const [passwordData, setPasswordData] = useState({
-    currentPassword: "",
-    newPassword: "",
-    confirmPassword: "",
-  });
-  const [showPasswordForm, setShowPasswordForm] = useState(false);
   
   // Recent Attendance State
   const [recentAttendanceFilter, setRecentAttendanceFilter] = useState<"bible-study" | "sunday" | "total">("bible-study");
@@ -46,7 +40,7 @@ export const ClassLeaderProfile: React.FC<ClassLeaderProfileProps> = ({
     try {
       const { data, error: dbError } = await supabase
         .from("class_leaders")
-        .select("*")
+        .select("id, username, full_name, email, phone, class_number")
         .eq("class_number", classNumber)
         .limit(1)
         .single();
@@ -102,56 +96,6 @@ export const ClassLeaderProfile: React.FC<ClassLeaderProfileProps> = ({
     } catch (err) {
       setError(
         "Failed to update profile: " +
-          (err instanceof Error ? err.message : "Unknown error")
-      );
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  const handleChangePassword = async () => {
-    if (
-      !passwordData.currentPassword ||
-      !passwordData.newPassword ||
-      !passwordData.confirmPassword
-    ) {
-      setError("All password fields are required");
-      return;
-    }
-
-    if (passwordData.newPassword !== passwordData.confirmPassword) {
-      setError("New passwords do not match");
-      return;
-    }
-
-    if (passwordData.newPassword.length < 6) {
-      setError("New password must be at least 6 characters");
-      return;
-    }
-
-    setSaving(true);
-    setError(null);
-    try {
-      const { error: dbError } = await supabase
-        .from("class_leaders")
-        .update({
-          password: passwordData.newPassword,
-        })
-        .eq("id", formData.id);
-
-      if (dbError) throw dbError;
-
-      setSuccess("Password changed successfully");
-      setPasswordData({
-        currentPassword: "",
-        newPassword: "",
-        confirmPassword: "",
-      });
-      setShowPasswordForm(false);
-      setTimeout(() => setSuccess(null), 3000);
-    } catch (err) {
-      setError(
-        "Failed to change password: " +
           (err instanceof Error ? err.message : "Unknown error")
       );
     } finally {
@@ -421,112 +365,6 @@ export const ClassLeaderProfile: React.FC<ClassLeaderProfileProps> = ({
           <Save className="w-5 h-5" />
           {saving ? "Saving..." : hasChanges ? "Save Changes" : "No Changes"}
         </button>
-      </div>
-
-      {/* Security Card */}
-      <div className="bg-slate-800/50 backdrop-blur-md rounded-2xl shadow-lg border border-slate-700 p-6 md:p-8 hover:shadow-xl transition-shadow">
-        <div className="flex items-center justify-between mb-8">
-          <h2 className="text-xl md:text-2xl font-bold text-white flex items-center gap-3">
-            <Key className="w-6 h-6 text-blue-400" />
-            Security
-          </h2>
-          {!showPasswordForm && (
-            <button
-              onClick={() => setShowPasswordForm(true)}
-              className="px-4 py-2 bg-blue-600/20 hover:bg-blue-600/30 text-blue-300 rounded-lg font-medium transition-all text-sm transform hover:scale-105 border border-blue-500/30"
-            >
-              Change Password
-            </button>
-          )}
-        </div>
-
-        {showPasswordForm && (
-          <div className="bg-slate-700/50 rounded-2xl p-6 border-2 border-slate-600 animate-in fade-in">
-            <h3 className="font-bold text-lg text-white mb-6">
-              Update Your Password
-            </h3>
-            <div className="space-y-5">
-              <div>
-                <label className="block text-sm font-semibold text-slate-300 mb-3">
-                  Current Password
-                </label>
-                <input
-                  type="password"
-                  value={passwordData.currentPassword}
-                  onChange={(e) =>
-                    setPasswordData({
-                      ...passwordData,
-                      currentPassword: e.target.value,
-                    })
-                  }
-                  className="w-full px-4 py-3 border-2 border-slate-600 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all bg-slate-700/50 hover:border-slate-500 text-white placeholder-slate-500"
-                  placeholder="Enter your current password"
-                />
-              </div>
-
-              <div>
-                <label className="block text-sm font-semibold text-slate-300 mb-3">
-                  New Password
-                </label>
-                <input
-                  type="password"
-                  value={passwordData.newPassword}
-                  onChange={(e) =>
-                    setPasswordData({
-                      ...passwordData,
-                      newPassword: e.target.value,
-                    })
-                  }
-                  className="w-full px-4 py-3 border-2 border-slate-600 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all bg-slate-700/50 hover:border-slate-500 text-white placeholder-slate-500"
-                  placeholder="Enter new password (min 6 characters)"
-                />
-              </div>
-
-              <div>
-                <label className="block text-sm font-semibold text-slate-300 mb-3">
-                  Confirm Password
-                </label>
-                <input
-                  type="password"
-                  value={passwordData.confirmPassword}
-                  onChange={(e) =>
-                    setPasswordData({
-                      ...passwordData,
-                      confirmPassword: e.target.value,
-                    })
-                  }
-                  className="w-full px-4 py-3 border-2 border-slate-600 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all bg-slate-700/50 hover:border-slate-500 text-white placeholder-slate-500"
-                  placeholder="Confirm your new password"
-                />
-              </div>
-            </div>
-
-            <div className="flex gap-3 mt-7">
-              <button
-                onClick={handleChangePassword}
-                disabled={saving}
-                className="flex-1 px-6 py-3 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 disabled:from-slate-600 disabled:to-slate-600 text-white rounded-xl font-semibold transition-all transform hover:scale-105 disabled:scale-100 shadow-lg"
-              >
-                {saving ? "Updating..." : "Update Password"}
-              </button>
-              <button
-                onClick={() => {
-                  setShowPasswordForm(false);
-                  setPasswordData({
-                    currentPassword: "",
-                    newPassword: "",
-                    confirmPassword: "",
-                  });
-                  setError(null);
-                }}
-                disabled={saving}
-                className="flex-1 px-6 py-3 bg-slate-700 hover:bg-slate-600 disabled:bg-slate-700 text-slate-300 rounded-xl font-semibold transition-all transform hover:scale-105 disabled:scale-100 border border-slate-600"
-              >
-                Cancel
-              </button>
-            </div>
-          </div>
-        )}
       </div>
 
       {/* Recent Attendance Card */}

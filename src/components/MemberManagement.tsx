@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { resetMemberPasswordToDefault, supabase } from '../supabase';
+import { MEMBER_COLUMNS } from '../memberColumns';
 import { Member } from '../types';
 import { UserPlus, Users, Search, Edit2, Trash2, X, Check, KeyRound } from 'lucide-react';
 
@@ -21,11 +22,6 @@ export default function MemberManagement({ onBack }: MemberManagementProps) {
     class_number: '',
     member_number: '',
     phone: '',
-    address: '',
-    city: '',
-    province: '',
-    postal_code: '',
-    date_of_birth: '',
   });
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
@@ -39,7 +35,7 @@ export default function MemberManagement({ onBack }: MemberManagementProps) {
     try {
       const { data, error } = await supabase
         .from('members')
-        .select('*')
+        .select(MEMBER_COLUMNS)
         .order('name', { ascending: true });
 
       if (error) throw error;
@@ -63,11 +59,6 @@ export default function MemberManagement({ onBack }: MemberManagementProps) {
       class_number: '',
       member_number: '',
       phone: '',
-      address: '',
-      city: '',
-      province: '',
-      postal_code: '',
-      date_of_birth: '',
     });
     setEditingMember(null);
     setShowAddForm(false);
@@ -97,18 +88,13 @@ export default function MemberManagement({ onBack }: MemberManagementProps) {
         class_number: formData.class_number.toUpperCase(),
         member_number: formData.member_number || null,
         phone: formData.phone || null,
-        address: formData.address || null,
-        city: formData.city || null,
-        province: formData.province || null,
-        postal_code: formData.postal_code || null,
-        date_of_birth: formData.date_of_birth || null,
-        is_active: true,
+        active: true,
       };
 
       const { error } = await supabase
         .from('members')
         .insert([newMember])
-        .select()
+        .select('id')
         .single();
 
       if (error) {
@@ -143,11 +129,6 @@ export default function MemberManagement({ onBack }: MemberManagementProps) {
         class_number: formData.class_number.toUpperCase(),
         member_number: formData.member_number || null,
         phone: formData.phone || null,
-        address: formData.address || null,
-        city: formData.city || null,
-        province: formData.province || null,
-        postal_code: formData.postal_code || null,
-        date_of_birth: formData.date_of_birth || null,
       };
 
       const { error } = await supabase
@@ -175,11 +156,6 @@ export default function MemberManagement({ onBack }: MemberManagementProps) {
       class_number: member.class_number || '',
       member_number: member.member_number || '',
       phone: member.phone || '',
-      address: member.address || '',
-      city: member.city || '',
-      province: member.province || '',
-      postal_code: member.postal_code || '',
-      date_of_birth: member.date_of_birth || '',
     });
     setShowAddForm(true);
   };
@@ -368,51 +344,6 @@ export default function MemberManagement({ onBack }: MemberManagementProps) {
                     className="w-full p-3 rounded-lg bg-slate-900 border border-slate-700 focus:border-indigo-500 focus:outline-none"
                   />
                 </div>
-                <div>
-                  <label className="block text-sm font-medium mb-2">Address</label>
-                  <input
-                    type="text"
-                    value={formData.address}
-                    onChange={(e) => handleInputChange('address', e.target.value)}
-                    className="w-full p-3 rounded-lg bg-slate-900 border border-slate-700 focus:border-indigo-500 focus:outline-none"
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium mb-2">City</label>
-                  <input
-                    type="text"
-                    value={formData.city}
-                    onChange={(e) => handleInputChange('city', e.target.value)}
-                    className="w-full p-3 rounded-lg bg-slate-900 border border-slate-700 focus:border-indigo-500 focus:outline-none"
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium mb-2">Province</label>
-                  <input
-                    type="text"
-                    value={formData.province}
-                    onChange={(e) => handleInputChange('province', e.target.value)}
-                    className="w-full p-3 rounded-lg bg-slate-900 border border-slate-700 focus:border-indigo-500 focus:outline-none"
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium mb-2">Postal Code</label>
-                  <input
-                    type="text"
-                    value={formData.postal_code}
-                    onChange={(e) => handleInputChange('postal_code', e.target.value)}
-                    className="w-full p-3 rounded-lg bg-slate-900 border border-slate-700 focus:border-indigo-500 focus:outline-none"
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium mb-2">Date of Birth</label>
-                  <input
-                    type="date"
-                    value={formData.date_of_birth}
-                    onChange={(e) => handleInputChange('date_of_birth', e.target.value)}
-                    className="w-full p-3 rounded-lg bg-slate-900 border border-slate-700 focus:border-indigo-500 focus:outline-none"
-                  />
-                </div>
               </div>
               <div className="mt-6 flex gap-3">
                 <button
@@ -469,7 +400,6 @@ export default function MemberManagement({ onBack }: MemberManagementProps) {
                     <th className="px-4 py-3 text-left">Class #</th>
                     <th className="px-4 py-3 text-left">Member #</th>
                     <th className="px-4 py-3 text-left">Phone</th>
-                    <th className="px-4 py-3 text-left">City</th>
                     <th className="px-4 py-3 text-left">Status</th>
                     <th className="px-4 py-3 text-right">Actions</th>
                   </tr>
@@ -485,7 +415,6 @@ export default function MemberManagement({ onBack }: MemberManagementProps) {
                       <td className="px-4 py-3">{member.class_number || '-'}</td>
                       <td className="px-4 py-3">{member.member_number || '-'}</td>
                       <td className="px-4 py-3">{member.phone || '-'}</td>
-                      <td className="px-4 py-3">{member.city || '-'}</td>
                       <td className="px-4 py-3">
                         <span
                           className={`px-2 py-1 rounded-full text-xs ${
@@ -573,10 +502,6 @@ export default function MemberManagement({ onBack }: MemberManagementProps) {
                   <div className="rounded-lg bg-slate-800/60 p-3 border border-slate-700">
                     <p className="text-slate-400">Phone</p>
                     <p className="font-semibold text-white">{selectedMember.phone || '-'}</p>
-                  </div>
-                  <div className="rounded-lg bg-slate-800/60 p-3 border border-slate-700">
-                    <p className="text-slate-400">City</p>
-                    <p className="font-semibold text-white">{selectedMember.city || '-'}</p>
                   </div>
                 </div>
 
