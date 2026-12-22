@@ -28,6 +28,7 @@ export const AdminSettings: React.FC<AdminSettingsProps> = ({ onBack }) => {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [formData, setFormData] = useState<Partial<ClassLeader>>({});
   const [adminPasswordChange, setAdminPasswordChange] = useState({
+    currentPassword: "",
     newPassword: "",
     confirmPassword: "",
   });
@@ -177,11 +178,7 @@ export const AdminSettings: React.FC<AdminSettingsProps> = ({ onBack }) => {
 
   const loadAppSettings = async () => {
     try {
-      const { data, error } = await supabase
-        .from("app_settings")
-        .select("*")
-        .eq("id", "app_settings")
-        .single();
+      const { data, error } = await supabase.rpc("get_app_settings");
 
       if (error) throw error;
       setAppSettings(data);
@@ -424,8 +421,8 @@ export const AdminSettings: React.FC<AdminSettingsProps> = ({ onBack }) => {
   };
 
   const handleChangeAdminPassword = async () => {
-    if (!adminPasswordChange.newPassword || !adminPasswordChange.confirmPassword) {
-      setError("Both password fields are required");
+    if (!adminPasswordChange.currentPassword || !adminPasswordChange.newPassword || !adminPasswordChange.confirmPassword) {
+      setError("Current, new and confirm password are all required");
       return;
     }
 
@@ -441,15 +438,16 @@ export const AdminSettings: React.FC<AdminSettingsProps> = ({ onBack }) => {
 
     setLoading(true);
     try {
-      const { error } = await supabase
-        .from("app_settings")
-        .update({ attendance_admin_password: adminPasswordChange.newPassword })
-        .eq("id", "app_settings");
+      // Checked and saved on the server; the app can no longer read the admin password.
+      const { error } = await supabase.rpc("change_attendance_admin_password", {
+        p_current: adminPasswordChange.currentPassword,
+        p_new: adminPasswordChange.newPassword,
+      });
 
       if (error) throw error;
 
       setSuccess("Admin password changed successfully");
-      setAdminPasswordChange({ newPassword: "", confirmPassword: "" });
+      setAdminPasswordChange({ currentPassword: "", newPassword: "", confirmPassword: "" });
       setTimeout(() => setSuccess(null), 3000);
     } catch (err) {
       setError(
@@ -1226,6 +1224,23 @@ export const AdminSettings: React.FC<AdminSettingsProps> = ({ onBack }) => {
         </button>
         {openSections.adminPassword && (
           <div className="space-y-5 mt-5">
+            <div>
+              <label className="block text-sm font-bold text-slate-300 mb-2">
+                Current Password
+              </label>
+              <input
+                type="password"
+                value={adminPasswordChange.currentPassword}
+                onChange={(e) =>
+                  setAdminPasswordChange({
+                    ...adminPasswordChange,
+                    currentPassword: e.target.value,
+                  })
+                }
+                className="w-full px-4 py-3 border border-slate-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all bg-slate-900/60 text-white"
+                placeholder="Enter current admin password"
+              />
+            </div>
             <div>
               <label className="block text-sm font-bold text-slate-300 mb-2">
                 New Password
