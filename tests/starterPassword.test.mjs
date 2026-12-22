@@ -108,6 +108,15 @@ test('reset has no built-in admin password', async () => {
   await assert.rejects(reset(db, 1, ''), /No admin password is set/);
 });
 
+test('reset works when only the admin_password column exists, as in the live database', async () => {
+  const db = await database();
+  await db.exec(`ALTER TABLE public.app_settings DROP COLUMN attendance_admin_password;
+    UPDATE public.app_settings SET admin_password = 'live-admin';`);
+  await db.exec(setup);
+  assert.equal((await reset(db, 1, 'live-admin')).rows[0].r.success, true);
+  await assert.rejects(reset(db, 1, 'test-admin'), /Invalid admin password/);
+});
+
 test('setup leaves no function that still uses the old default', async () => {
   const db = await database();
   await db.exec(`
