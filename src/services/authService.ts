@@ -12,16 +12,13 @@ interface ClassLeaderMapping {
   classLeaderName?: string;
 }
 
-interface MemberAuthRow {
+interface MemberInfoRow {
   id: string;
   email?: string | null;
   member_number?: string | number | null;
   class_number?: string | number | null;
   active?: boolean | null;
   created_at?: string | null;
-}
-
-interface MemberInfoRow extends MemberAuthRow {
   name: string;
   phone?: string | null;
   day_born?: string | null;
@@ -36,59 +33,25 @@ export class AuthService {
    */
   async signIn(classNumber: string, password: string) {
     try {
-      const normalizedIdentifier = classNumber.trim().toLowerCase();
-
-      // Resolve candidate member rows so duplicate member numbers do not break login.
-      const { data: rawMemberRows, error: memberError } = await supabase
-        .from('members')
-        .select('id, email, member_number, class_number, active, created_at')
-        .or(
-          [
-            `member_number.ilike.${normalizedIdentifier}`,
-            `class_number.ilike.${normalizedIdentifier}`,
-            `email.ilike.${normalizedIdentifier}@gmct.member`,
-          ].join(',')
-        )
-        .order('created_at', { ascending: false, nullsFirst: false })
-        .limit(20);
-      const memberRows = (rawMemberRows || []) as MemberAuthRow[];
-
-      if (memberError) {
-        throw new Error('Unable to verify member profile right now');
-      }
-
-      if (!memberRows || memberRows.length === 0) {
-        throw new Error('Member not found');
-      }
-
-      const exactMatches = memberRows.filter((row) => {
-        const memberNumber = row.member_number?.toString().trim().toLowerCase();
-        const classNum = row.class_number?.toString().trim().toLowerCase();
-        const email = row.email?.trim().toLowerCase();
-
-        return (
-          memberNumber === normalizedIdentifier ||
-          classNum === normalizedIdentifier ||
-          email === normalizedIdentifier ||
-          email === `${normalizedIdentifier}@gmct.member`
-        );
+      // The server checks the number and password together and only then says
+      // which login address to use, so the app never reads member records before sign-in.
+      const { data: lookup, error: lookupError } = await supabase.rpc('gmct_member_login_lookup', {
+        p_identifier: classNumber.trim(),
+        p_password: password,
       });
 
-      const candidates = exactMatches.length > 0 ? exactMatches : memberRows;
-      const memberData = candidates.find((row) => row.active === true) || candidates[0];
-
-      if (memberData.active === false) {
-        throw new Error(`Member ${memberData.member_number} is inactive. Please contact administration.`);
+      if (lookupError) {
+        throw new Error('Unable to verify member profile right now');
       }
-
-      const email =
-        memberData.email?.trim().toLowerCase() ||
-        this.classNumberToEmail(
-          String(memberData.member_number || memberData.class_number || normalizedIdentifier)
-        );
-
+      if (lookup?.status === 'wait') {
+        throw new Error('Too many attempts');
+      }
+      if (lookup?.status === 'inactive') {
+        throw new Error('This membership is inactive. Please contact administration.');
+      }
+      const email = lookup?.status === 'ok' ? lookup.email : null;
       if (!email) {
-        throw new Error('Member email not found');
+        throw new Error('Invalid login credentials');
       }
 
       const { data, error } = await supabase.auth.signInWithPassword({
@@ -103,6 +66,39 @@ export class AuthService {
       console.error('Sign in error:', error);
       return { data: null, error: error.message || 'Sign in failed' };
     }
+  }
+
+  /**
+   * Sign in as the attendance admin with a real server session.
+   * The password is not case sensitive, so the same normalized text is used for both calls.
+   */
+  async signInAdmin(password: string): Promise<'ok' | 'denied' | 'wait'> {
+    const normalizedPassword = password.trim().toLowerCase();
+    const { data: lookup, error: lookupError } = await supabase.rpc('gmct_attendance_admin_login', {
+      p_password: normalizedPassword,
+    });
+    if (lookupError) throw lookupError;
+    if (lookup?.status === 'wait') return 'wait';
+    if (lookup?.status !== 'ok' || !lookup.email) return 'denied';
+
+    const { error } = await supabase.auth.signInWithPassword({
+      email: lookup.email,
+      password: normalizedPassword,
+    });
+    if (error) throw error;
+    return 'ok';
+  }
+
+  /**
+   * Whether a saved screen still has a matching server session behind it.
+   * Being offline is not treated as signed out.
+   */
+  async hasSessionFor(kind: 'admin' | 'member'): Promise<boolean> {
+    const { data, error } = await supabase.auth.getSession();
+    if (error) return true;
+    const email = data.session?.user?.email?.toLowerCase();
+    if (!email) return false;
+    return email.endsWith('@gmct-admin.invalid') === (kind === 'admin');
   }
 
   /**
@@ -341,7 +337,8 @@ export class AuthService {
    */
   async signOut() {
     try {
-      const { error } = await supabase.auth.signOut();
+      // Only this device: the attendance admin login is shared between devices.
+      const { error } = await supabase.auth.signOut({ scope: 'local' });
 
       if (error) throw error;
 
@@ -428,6 +425,9 @@ export class AuthService {
   parseError(errorMessage: string): string {
     if (errorMessage.includes('inactive')) {
       return errorMessage;
+    }
+    if (errorMessage.includes('Too many attempts')) {
+      return 'Too many wrong attempts. Please wait 15 minutes and try again.';
     }
     if (errorMessage.includes('Member not found')) {
       return 'Member profile not found. Please contact admin.';
