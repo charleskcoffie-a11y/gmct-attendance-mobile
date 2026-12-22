@@ -83,11 +83,13 @@ export default function Login({ onLogin, onMemberLogin }: LoginProps) {
         <div className="rounded-3xl p-[1px] bg-gradient-to-br from-blue-400/60 via-emerald-400/40 to-cyan-400/60 shadow-2xl">
           <div className="bg-slate-900/80 backdrop-blur-xl rounded-3xl p-8 border border-white/10">
             <div className="text-center mb-8">
-              <div className="inline-flex items-center justify-center w-16 h-16 bg-gradient-to-br from-slate-900 via-blue-700 to-emerald-600 rounded-2xl mb-4 shadow-lg border border-white/10">
-                <svg className="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
-                </svg>
-              </div>
+              <img
+                src={`${import.meta.env.BASE_URL}gmct-connect-logo.png`}
+                alt="GMCT Connect logo"
+                width={96}
+                height={96}
+                className="mx-auto mb-4 h-24 w-24 rounded-3xl shadow-lg border border-white/10"
+              />
               <h1 className="text-3xl font-bold text-white mb-2 font-['Cinzel'] tracking-wide">GMCT Connect</h1>
               <p className="text-slate-300">Welcome back — sign in to continue</p>
               <div className="mt-3 inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3 py-1 text-xs font-semibold text-slate-200">
