@@ -108,6 +108,21 @@ test('reset has no built-in admin password', async () => {
   await assert.rejects(reset(db, 1, ''), /No admin password is set/);
 });
 
+test('setup leaves no function that still uses the old default', async () => {
+  const db = await database();
+  await db.exec(`
+    CREATE FUNCTION public.create_member_auth_user() RETURNS TRIGGER LANGUAGE plpgsql AS
+      $$ DECLARE p TEXT := '${OLD}'; BEGIN INSERT INTO auth.users (id, email, encrypted_password) VALUES (NEW.id, NEW.email, p); RETURN NEW; END $$;
+    CREATE TRIGGER create_auth_user_on_member_insert AFTER INSERT ON public.members
+      FOR EACH ROW EXECUTE FUNCTION public.create_member_auth_user();`);
+  await db.exec(setup);
+  await db.exec(`INSERT INTO public.members VALUES ('${id(5)}', 'New', '5@gmct.member', '1', '5')`);
+  assert.equal((await users(db))[id(5)], undefined);
+  // Only the check that refuses the old default may mention it.
+  const { rows } = await db.query("SELECT proname FROM pg_proc WHERE prokind = 'f' AND prosrc LIKE '%' || $1 || '%'", [OLD]);
+  assert.deepEqual(rows.map(r => r.proname), ['starter_password_hash']);
+});
+
 test('the app cannot read the starter password', async () => {
   const db = await database();
   await db.exec(setup);

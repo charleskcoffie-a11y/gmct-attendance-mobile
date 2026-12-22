@@ -225,4 +225,10 @@ GRANT EXECUTE ON FUNCTION public.reset_member_password_to_default(UUID, TEXT) TO
 -- not exist in the live database, and is already closed to the app.
 DROP FUNCTION IF EXISTS public.repair_member_auth_accounts(TEXT);
 
+-- An early script created logins with the old default whenever a member was
+-- added. It is not in the live database; remove it anywhere it still exists.
+-- Reset Password is the one way to create a member login.
+DROP TRIGGER IF EXISTS create_auth_user_on_member_insert ON public.members;
+DROP FUNCTION IF EXISTS public.create_member_auth_user();
+
 COMMIT;
