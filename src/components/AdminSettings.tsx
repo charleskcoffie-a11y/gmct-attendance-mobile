@@ -1,4 +1,5 @@
 ﻿import React, { useState, useEffect } from "react";
+import { MEMBER_COLUMNS } from "../memberColumns";
 import { supabase } from "../supabase";
 import { ClassLeader, Member } from "../types";
 import { AlertCircle, CheckCircle, Trash2, Edit2, Plus, ChevronDown, Search, X, MapPin } from "lucide-react";
@@ -107,7 +108,7 @@ export const AdminSettings: React.FC<AdminSettingsProps> = ({ onBack }) => {
       try {
         const { count, error } = await supabase
           .from("members")
-          .select("*", { count: "exact", head: true });
+          .select("id", { count: "exact", head: true });
 
         if (!error && count !== null) {
           memberCount = count;
@@ -145,7 +146,7 @@ export const AdminSettings: React.FC<AdminSettingsProps> = ({ onBack }) => {
       // Fetch real class leaders from database
       const { data, error } = await supabase
         .from("class_leaders")
-        .select("*")
+        .select("id, username, class_number, full_name, phone, email, active")
         .order("full_name", { ascending: true });
 
       if (error) {
@@ -156,17 +157,11 @@ export const AdminSettings: React.FC<AdminSettingsProps> = ({ onBack }) => {
       const leadersList: EditingLeader[] = (data || []).map((cl: any) => ({
         id: cl.id,
         username: cl.username || cl.full_name?.toLowerCase().replace(/\s+/g, "_") || "",
-        password: cl.password,
         classNumber: cl.class_number,
-        accessCode: cl.access_code,
         fullName: cl.full_name,
         phone: cl.phone,
         email: cl.email,
         active: cl.active,
-        createdBy: cl.created_by,
-        updatedBy: cl.updated_by,
-        lastUpdated: cl.last_updated,
-        created_at: cl.created_at,
       }));
 
       setClassLeaders(leadersList);
@@ -205,7 +200,7 @@ export const AdminSettings: React.FC<AdminSettingsProps> = ({ onBack }) => {
     try {
       const { data, error } = await supabase
         .from("members")
-        .select("*")
+        .select(MEMBER_COLUMNS)
         .or(
           `name.ilike.%${query}%,` +
           `class_number.ilike.%${query}%,` +
@@ -231,9 +226,6 @@ export const AdminSettings: React.FC<AdminSettingsProps> = ({ onBack }) => {
     
     // Pre-populate form fields with member data
     const username = member.name?.toLowerCase().replace(/\s+/g, "_") || "";
-    // Auto-generate a temporary password for the class_leaders table
-    const tempPassword = Math.random().toString(36).slice(-8);
-    
     setFormData({
       username: username,
       fullName: member.name || "",
@@ -242,8 +234,6 @@ export const AdminSettings: React.FC<AdminSettingsProps> = ({ onBack }) => {
         ? `${member.member_number.toString().trim().toLowerCase()}@gmct.member`
         : member.email || `${username}@gmct.member`,
       phone: member.phone || "",
-      password: tempPassword,  // Auto-generated, not visible to member
-      accessCode: "",
       active: true,
     });
   };
@@ -273,16 +263,8 @@ export const AdminSettings: React.FC<AdminSettingsProps> = ({ onBack }) => {
   };
 
   const handleSaveLeader = async () => {
-    // When adding from existing member, password is auto-generated
-    const isFromExistingMember = selectedMemberForLeader !== null;
-    
     if (!formData.username || !formData.fullName) {
       setError("Username and full name are required");
-      return;
-    }
-
-    if (!isFromExistingMember && !formData.password) {
-      setError("Password is required when creating a new class leader");
       return;
     }
 
@@ -293,11 +275,6 @@ export const AdminSettings: React.FC<AdminSettingsProps> = ({ onBack }) => {
       formData.email?.trim() || `${normalizedClassNumber || normalizedUsername.toLowerCase()}@gmct.member`
     ).toLowerCase();
     
-    // Auto-generate access code if empty (must be unique and not null)
-    const normalizedAccessCode = formData.accessCode?.trim() 
-      ? formData.accessCode.trim()
-      : `access_${normalizedUsername}_${Date.now()}`;
-
     setLoading(true);
     try {
       if (editingId === "new") {
@@ -306,10 +283,8 @@ export const AdminSettings: React.FC<AdminSettingsProps> = ({ onBack }) => {
           .from("class_leaders")
           .insert({
             username: normalizedUsername,
-            password: formData.password,
             full_name: normalizedFullName,
             class_number: formData.classNumber,
-            access_code: normalizedAccessCode,
             email: normalizedEmail,
             phone: formData.phone,
             active: true,
@@ -326,15 +301,9 @@ export const AdminSettings: React.FC<AdminSettingsProps> = ({ onBack }) => {
           username: normalizedUsername,
           full_name: normalizedFullName,
           class_number: formData.classNumber,
-          access_code: normalizedAccessCode,
           email: normalizedEmail,
           phone: formData.phone,
         };
-        
-        // Only update password if it's provided and not empty
-        if (formData.password && formData.password.trim()) {
-          updateData.password = formData.password;
-        }
         
         const { error } = await supabase
           .from("class_leaders")
@@ -360,9 +329,7 @@ export const AdminSettings: React.FC<AdminSettingsProps> = ({ onBack }) => {
       
       // Check for specific database errors
       if (err?.code === '23505') {
-        if (err?.message?.includes('access_code')) {
-          setError("Access Code already exists. Please use a different unique code.");
-        } else if (err?.message?.includes('class_number')) {
+        if (err?.message?.includes('class_number')) {
           setError("Class Number already exists. Each class leader must have a unique class number.");
         } else {
           setError("Duplicate entry detected. Please check your input values.");
@@ -1007,10 +974,6 @@ export const AdminSettings: React.FC<AdminSettingsProps> = ({ onBack }) => {
                 <p className="text-slate-400">Phone</p>
                 <p className="text-white font-semibold">{selectedMemberForLeader.phone || "N/A"}</p>
               </div>
-              <div>
-                <p className="text-slate-400">Address</p>
-                <p className="text-white font-semibold">{selectedMemberForLeader.address || "N/A"}</p>
-              </div>
             </div>
           </div>
         )}
@@ -1055,26 +1018,6 @@ export const AdminSettings: React.FC<AdminSettingsProps> = ({ onBack }) => {
               </div>
               <div>
                 <label className="block text-sm font-bold text-slate-300 mb-2">
-                  Password {!selectedMemberForLeader && <span className="text-red-400">*</span>}
-                </label>
-                {selectedMemberForLeader ? (
-                  <div className="w-full px-4 py-3 border border-slate-700 rounded-xl bg-slate-900/40 text-slate-400 flex items-center">
-                    <span className="text-sm">🔒 Auto-generated (member uses existing login)</span>
-                  </div>
-                ) : (
-                  <input
-                    type="password"
-                    value={formData.password || ""}
-                    onChange={(e) =>
-                      setFormData({ ...formData, password: e.target.value })
-                    }
-                    className="w-full px-4 py-3 border border-slate-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all bg-slate-900/60 text-white"
-                    placeholder="Enter password (required)"
-                  />
-                )}
-              </div>
-              <div>
-                <label className="block text-sm font-bold text-slate-300 mb-2">
                   Full Name
                 </label>
                 <input
@@ -1086,23 +1029,6 @@ export const AdminSettings: React.FC<AdminSettingsProps> = ({ onBack }) => {
                   className="w-full px-4 py-3 border border-slate-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all bg-slate-900/60 text-white"
                   placeholder="Enter full name"
                 />
-              </div>
-              <div>
-                <label className="block text-sm font-bold text-slate-300 mb-2">
-                  Access Code (Optional)
-                </label>
-                <input
-                  type="text"
-                  value={formData.accessCode || ""}
-                  onChange={(e) =>
-                    setFormData({ ...formData, accessCode: e.target.value })
-                  }
-                  className="w-full px-4 py-3 border border-slate-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all bg-slate-900/60 text-white"
-                  placeholder="Leave blank to auto-generate"
-                />
-                <p className="mt-1 text-xs text-slate-400">
-                  Auto-generates unique code if left blank.
-                </p>
               </div>
               <div>
                 <label className="block text-sm font-bold text-slate-300 mb-2">
