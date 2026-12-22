@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { getAppSettings } from '../supabase';
+import { supabase } from '../supabase';
 import { authService } from '../services/authService';
 import { Member } from '../types';
 import InstallApp from './InstallApp';
@@ -30,13 +30,13 @@ export default function Login({ onLogin, onMemberLogin }: LoginProps) {
 
       // Keep admin access on the same sign-in form.
       if (normalizedLoginId.toLowerCase() === 'admin') {
-        const settings = await getAppSettings();
-        const dbAdminCode = settings?.attendance_admin_password || settings?.admin_password;
-        const envAdminCode = import.meta.env.VITE_ATTENDANCE_ADMIN_CODE || import.meta.env.VITE_ADMIN_CODE || '';
-        const adminCode = dbAdminCode || envAdminCode;
+        // Checked on the server so the admin password is never sent to the app.
+        const { data: isAdmin, error: adminError } = await supabase.rpc('verify_attendance_admin_password', {
+          p_password: password,
+        });
+        if (adminError) throw adminError;
 
-        // No built-in fallback password: if no admin code is configured, admin sign-in is refused.
-        if (adminCode && password.trim().toLowerCase() === adminCode.toLowerCase()) {
+        if (isAdmin === true) {
           onLogin(-1, password.trim());
         } else {
           setError('Invalid admin password. Please try again.');

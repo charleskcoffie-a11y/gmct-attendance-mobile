@@ -40,6 +40,8 @@ export default defineConfig({
       workbox: {
         clientsClaim: true,
         cleanupOutdatedCaches: true,
+        // Let the privacy policy load as its own page (App Store link), not the app shell.
+        navigateFallbackDenylist: [/\/privacy\.html$/],
         globPatterns: ['**/*.{js,css,html,ico,png,svg}'],
         runtimeCaching: [
           {
