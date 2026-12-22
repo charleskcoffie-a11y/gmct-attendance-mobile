@@ -55,7 +55,7 @@ jobs:
             -allowProvisioningUpdates \
             -authenticationKeyPath "$RUNNER_TEMP/asc/AuthKey.p8" \
             -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
-            DEVELOPMENT_TEAM="$TEAM_ID" CODE_SIGN_STYLE=Automatic \
+            DEVELOPMENT_TEAM="$TEAM_ID" CODE_SIGN_STYLE=Automatic CODE_SIGNING_ALLOWED=NO \
             MARKETING_VERSION="$VERSION" CURRENT_PROJECT_VERSION="${{ github.run_number }}" \
             archive 2>&1 | tee "$RUNNER_TEMP/archive.log"; rc=${PIPESTATUS[0]}
           if [ "$rc" != 0 ]; then
@@ -69,7 +69,11 @@ jobs:
             -exportOptionsPlist ci/ExportOptions.plist -exportPath "$RUNNER_TEMP/export" \
             -allowProvisioningUpdates \
             -authenticationKeyPath "$RUNNER_TEMP/asc/AuthKey.p8" \
-            -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID"
+            -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID" 2>&1 | tee "$RUNNER_TEMP/export.log"; rc=${PIPESTATUS[0]}
+          if [ "$rc" != 0 ]; then
+            grep -E "error|FAILED|rofile|ertificate" "$RUNNER_TEMP/export.log" | grep -v -i "key" | head -15 | while IFS= read -r l; do echo "::error::${l:0:400}"; done
+            exit "$rc"
+          fi
       - name: Remove API key
         if: always()
         run: rm -rf "$RUNNER_TEMP/asc"
