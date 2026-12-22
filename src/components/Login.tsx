@@ -49,7 +49,9 @@ export default function Login({ onLogin, onMemberLogin }: LoginProps) {
       );
 
       if (authError) {
-        setError(authService.parseError(authError));
+        const friendly = authService.parseError(authError);
+        // Unknown errors keep their technical detail so problems can be diagnosed.
+        setError(friendly.startsWith('An error occurred') ? `${friendly} (${authError})` : friendly);
         return;
       }
 
@@ -64,7 +66,7 @@ export default function Login({ onLogin, onMemberLogin }: LoginProps) {
       }
     } catch (err) {
       console.error('Login error:', err);
-      setError('Connection error. Please check your internet and try again.');
+      setError(`Connection error. Please check your internet and try again. (${err instanceof Error ? err.message : String(err)})`);
     } finally {
       setLoading(false);
     }
@@ -101,6 +103,9 @@ export default function Login({ onLogin, onMemberLogin }: LoginProps) {
                 <input
                   id="loginId"
                   type="text"
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  spellCheck={false}
                   value={loginId}
                   onChange={(e) => {
                     setLoginId(e.target.value);
