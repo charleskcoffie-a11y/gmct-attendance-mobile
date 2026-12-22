@@ -32,10 +32,11 @@ export default function Login({ onLogin, onMemberLogin }: LoginProps) {
       if (normalizedLoginId.toLowerCase() === 'admin') {
         const settings = await getAppSettings();
         const dbAdminCode = settings?.attendance_admin_password || settings?.admin_password;
-        const envAdminCode = import.meta.env.VITE_ATTENDANCE_ADMIN_CODE || import.meta.env.VITE_ADMIN_CODE || 'admin123';
+        const envAdminCode = import.meta.env.VITE_ATTENDANCE_ADMIN_CODE || import.meta.env.VITE_ADMIN_CODE || '';
         const adminCode = dbAdminCode || envAdminCode;
 
-        if (password.trim().toLowerCase() === adminCode.toLowerCase()) {
+        // No built-in fallback password: if no admin code is configured, admin sign-in is refused.
+        if (adminCode && password.trim().toLowerCase() === adminCode.toLowerCase()) {
           onLogin(-1, password.trim());
         } else {
           setError('Invalid admin password. Please try again.');
@@ -120,7 +121,7 @@ export default function Login({ onLogin, onMemberLogin }: LoginProps) {
                   autoComplete="off"
                 />
                 <p className="mt-2 text-xs text-slate-400">
-                  Members and class leaders use the same sign-in. Admin can sign in with ID <span className="font-semibold text-slate-300">admin</span>.
+                  Members and class leaders use the same sign-in.
                 </p>
               </div>
 
