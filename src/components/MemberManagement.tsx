@@ -160,26 +160,10 @@ export default function MemberManagement({ onBack }: MemberManagementProps) {
     setShowAddForm(true);
   };
 
-  const getCurrentAdminCodeFromSession = () => {
-    try {
-      const rawSession = localStorage.getItem('classSession');
-      if (!rawSession) return '';
-
-      const parsed = JSON.parse(rawSession);
-      if (parsed?.classNumber === -1 && typeof parsed?.accessCode === 'string') {
-        return parsed.accessCode;
-      }
-    } catch (err) {
-      console.warn('Unable to parse classSession for admin code prefill:', err);
-    }
-
-    return '';
-  };
-
   const openMemberProfile = (member: Member) => {
     setSelectedMember(member);
     setShowResetConfirmation(false);
-    setResetAdminPassword(getCurrentAdminCodeFromSession());
+    setResetAdminPassword('');
     setError('');
   };
 
@@ -537,9 +521,6 @@ export default function MemberManagement({ onBack }: MemberManagementProps) {
                           placeholder="Admin password"
                         />
                       </label>
-                      <p className="text-xs text-amber-100/80">
-                        This field is prefilled from your current admin login when available.
-                      </p>
                       <div className="flex flex-wrap gap-2">
                         <button
                           onClick={handleResetMemberPassword}

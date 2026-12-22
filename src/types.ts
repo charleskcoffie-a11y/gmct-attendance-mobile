@@ -79,7 +79,6 @@ export interface AppSettings {
 
 export interface ClassSession {
   classNumber: number;
-  accessCode: string;
   loginTime: string;
   classLeaderId?: string;
   classLeaderName?: string;

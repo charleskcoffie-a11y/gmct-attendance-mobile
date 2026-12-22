@@ -1,11 +1,10 @@
 import { useState } from 'react';
-import { supabase } from '../supabase';
 import { authService } from '../services/authService';
 import { Member } from '../types';
 import InstallApp from './InstallApp';
 
 interface LoginProps {
-  onLogin: (classNumber: number, accessCode: string) => void;
+  onLogin: (classNumber: number) => void;
   onMemberLogin?: (memberInfo: Member, isFirstLogin: boolean) => void;
 }
 
@@ -30,15 +29,15 @@ export default function Login({ onLogin, onMemberLogin }: LoginProps) {
       // Keep admin access on the same sign-in form.
       if (normalizedLoginId.toLowerCase() === 'admin') {
         // Checked on the server so the admin password is never sent to the app.
-        const { data: isAdmin, error: adminError } = await supabase.rpc('verify_attendance_admin_password', {
-          p_password: password,
-        });
-        if (adminError) throw adminError;
-
-        if (isAdmin === true) {
-          onLogin(-1, password.trim());
+        const result = await authService.signInAdmin(password);
+        if (result === 'ok') {
+          onLogin(-1);
         } else {
-          setError('Invalid admin password. Please try again.');
+          setError(
+            result === 'wait'
+              ? 'Too many wrong attempts. Please wait 15 minutes and try again.'
+              : 'Invalid admin password. Please try again.'
+          );
         }
         return;
       }
