@@ -111,34 +111,6 @@ export class AuthService {
   }
 
   /**
-   * Sign up new member (admin function)
-   * Creates authentication account with default password
-   */
-  async signUp(classNumber: string, password: string = 'gmct2026') {
-    try {
-      const email = this.classNumberToEmail(classNumber);
-
-      const { data, error } = await supabase.auth.signUp({
-        email,
-        password,
-        options: {
-          data: {
-            class_number: classNumber,
-            password_changed: false,
-          },
-        },
-      });
-
-      if (error) throw error;
-
-      return { data, error: null };
-    } catch (error: any) {
-      console.error('Sign up error:', error);
-      return { data: null, error: error.message || 'Sign up failed' };
-    }
-  }
-
-  /**
    * Check if this is the user's first login
    * Uses auth user metadata field 'password_changed'
    */

@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
-import { resetMemberPasswordToDefault, bulkCreateMemberAuth, supabase } from '../supabase';
+import { resetMemberPasswordToDefault, supabase } from '../supabase';
 import { Member } from '../types';
-import { UserPlus, Users, Search, Edit2, Trash2, X, Check, KeyRound, Shield } from 'lucide-react';
+import { UserPlus, Users, Search, Edit2, Trash2, X, Check, KeyRound } from 'lucide-react';
 
 interface MemberManagementProps {
   onBack: () => void;
@@ -16,9 +16,6 @@ export default function MemberManagement({ onBack }: MemberManagementProps) {
   const [selectedMember, setSelectedMember] = useState<Member | null>(null);
   const [showResetConfirmation, setShowResetConfirmation] = useState(false);
   const [resetAdminPassword, setResetAdminPassword] = useState('');
-  const [showBulkAuthModal, setShowBulkAuthModal] = useState(false);
-  const [bulkAuthAdminPassword, setBulkAuthAdminPassword] = useState('');
-  const [bulkAuthResults, setBulkAuthResults] = useState<any>(null);
   const [formData, setFormData] = useState({
     name: '',
     class_number: '',
@@ -121,8 +118,8 @@ export default function MemberManagement({ onBack }: MemberManagementProps) {
         throw error;
       }
 
-      setSuccess(`Member ${formData.name} added successfully! Default password: gmct2026`);
       resetForm();
+      setSuccess(`Member ${formData.name} added. To set up their sign-in, open their profile and choose Reset Password.`);
       loadMembers();
     } catch (err: any) {
       console.error('Error adding member:', err);
@@ -254,48 +251,18 @@ export default function MemberManagement({ onBack }: MemberManagementProps) {
     setLoading(true);
     try {
       await resetMemberPasswordToDefault(selectedMember.id, resetAdminPassword.trim());
-      setSuccess(`Password reset for ${selectedMember.name}. Default password is gmct2026.`);
+      setSuccess(`${selectedMember.name} can now sign in with the church's starter password, then choose their own.`);
       setShowResetConfirmation(false);
       setResetAdminPassword('');
     } catch (err: any) {
       console.error('Error resetting member password:', err);
       const message = err?.message || 'Failed to reset member password';
       if (message.includes('reset_member_password_to_default')) {
-        setError('Password reset function not found. Run SQL migration: 2026-03-06_add_member_password_reset_rpc.sql');
+        setError('Password reset function not found. Run SQL migration: 2026-12-22_private_member_starter_password.sql');
       } else if (err?.code === '42703' && message.includes('admin_password')) {
-        setError('Reset function is using a missing admin_password column. Re-run SQL migration: 2026-03-06_add_member_password_reset_rpc.sql');
+        setError('Reset function is using a missing admin_password column. Re-run SQL migration: 2026-12-22_private_member_starter_password.sql');
       } else if (message.includes('Invalid admin password')) {
         setError('Invalid admin password for reset. Use the same admin password used to log in as admin. If it still fails, update app_settings.attendance_admin_password to match your active admin code.');
-      } else {
-        setError(message);
-      }
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleBulkCreateAuth = async () => {
-    setError('');
-    setSuccess('');
-    setBulkAuthResults(null);
-
-    if (!bulkAuthAdminPassword.trim()) {
-      setError('Admin password is required.');
-      return;
-    }
-
-    setLoading(true);
-    try {
-      const results = await bulkCreateMemberAuth(bulkAuthAdminPassword.trim());
-      setBulkAuthResults(results);
-      const repairedEmails = results.summary.emails_updated || 0;
-      setSuccess(`Member auth repair completed. ${results.summary.created} created, ${repairedEmails} emails fixed, ${results.summary.skipped} skipped, ${results.summary.errors} errors.`);
-      setBulkAuthAdminPassword('');
-    } catch (err: any) {
-      console.error('Error creating member auth:', err);
-      const message = err?.message || 'Failed to repair member auth accounts';
-      if (message.includes('repair_member_auth_accounts')) {
-        setError('Member auth repair function not found. Run SQL migration: 2026-04-26_repair_member_auth_emails_and_accounts.sql');
       } else {
         setError(message);
       }
@@ -328,13 +295,6 @@ export default function MemberManagement({ onBack }: MemberManagementProps) {
             </h1>
           </div>
           <div className="flex gap-2">
-            <button
-              onClick={() => setShowBulkAuthModal(true)}
-              className="flex items-center gap-2 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 rounded-lg transition"
-            >
-              <Shield className="w-5 h-5" />
-              Fix Member Auth
-            </button>
             <button
               onClick={() => setShowAddForm(!showAddForm)}
               className="flex items-center gap-2 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 rounded-lg transition"
@@ -633,14 +593,14 @@ export default function MemberManagement({ onBack }: MemberManagementProps) {
                         className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-amber-700 hover:bg-amber-600 transition font-semibold text-white"
                       >
                         <KeyRound className="w-4 h-4" />
-                        Reset To Default
+                        Reset Password
                       </button>
                     </div>
                   ) : (
                     <div className="mt-3 space-y-3">
                       <p className="text-sm text-amber-100">
                         Confirm reset for <span className="font-semibold">{selectedMember.name}</span>.
-                        Password will be set to <span className="font-bold">gmct2026</span>.
+                        They will sign in with the church&apos;s starter password, then choose their own.
                       </p>
                       <label className="block text-sm text-amber-50">
                         Enter admin password to confirm
@@ -677,136 +637,6 @@ export default function MemberManagement({ onBack }: MemberManagementProps) {
                   )}
                 </div>
               </div>
-            </div>
-          </div>
-        )}
-
-        {/* Bulk Auth Creation Modal */}
-        {showBulkAuthModal && (
-          <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 z-50">
-            <div className="bg-slate-900 rounded-2xl border border-slate-700 p-6 max-w-2xl w-full max-h-[90vh] overflow-y-auto">
-              <div className="flex items-center justify-between mb-6">
-                <h2 className="text-2xl font-bold text-white flex items-center gap-2">
-                  <Shield className="w-6 h-6 text-emerald-400" />
-                  Fix Member Auth Accounts
-                </h2>
-                <button
-                  onClick={() => {
-                    setShowBulkAuthModal(false);
-                    setBulkAuthResults(null);
-                    setBulkAuthAdminPassword('');
-                  }}
-                  className="text-slate-400 hover:text-white transition"
-                >
-                  <X className="w-6 h-6" />
-                </button>
-              </div>
-
-              {!bulkAuthResults ? (
-                <div className="space-y-4">
-                  <p className="text-slate-300">
-                    This will backfill missing member auth emails and create auth accounts for members who do not have them yet.
-                    New or repaired accounts will use the default password: <span className="font-bold text-emerald-400">gmct2026</span>
-                  </p>
-
-                  <div>
-                    <label className="block text-sm font-semibold text-slate-300 mb-2">
-                      Admin Password (Required)
-                    </label>
-                    <input
-                      type="password"
-                      value={bulkAuthAdminPassword}
-                      onChange={(e) => setBulkAuthAdminPassword(e.target.value)}
-                      className="w-full px-4 py-2 bg-slate-800 border border-slate-600 rounded-lg text-white focus:ring-2 focus:ring-emerald-500 focus:border-transparent"
-                      placeholder="Enter admin password"
-                    />
-                  </div>
-
-                  <div className="flex gap-2 pt-4">
-                    <button
-                      onClick={handleBulkCreateAuth}
-                      disabled={loading || !bulkAuthAdminPassword.trim()}
-                      className="flex-1 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 rounded-lg font-semibold text-white disabled:opacity-50 transition"
-                    >
-                      {loading ? 'Creating...' : 'Create Auth Accounts'}
-                    </button>
-                    <button
-                      onClick={() => {
-                        setShowBulkAuthModal(false);
-                        setBulkAuthAdminPassword('');
-                      }}
-                      className="px-4 py-2 bg-slate-700 hover:bg-slate-600 rounded-lg font-semibold transition"
-                    >
-                      Cancel
-                    </button>
-                  </div>
-                </div>
-              ) : (
-                <div className="space-y-4">
-                  <div className="bg-slate-800 rounded-lg p-4">
-                    <h3 className="font-bold text-lg mb-2">Summary</h3>
-                    <div className="grid grid-cols-2 gap-4 text-sm">
-                      <div>
-                        <span className="text-slate-400">Total Members:</span>
-                        <span className="ml-2 font-bold">{bulkAuthResults.summary.total}</span>
-                      </div>
-                      <div>
-                        <span className="text-slate-400">Created:</span>
-                        <span className="ml-2 font-bold text-emerald-400">{bulkAuthResults.summary.created}</span>
-                      </div>
-                      <div>
-                        <span className="text-slate-400">Skipped:</span>
-                        <span className="ml-2 font-bold text-yellow-400">{bulkAuthResults.summary.skipped}</span>
-                      </div>
-                      <div>
-                        <span className="text-slate-400">Errors:</span>
-                        <span className="ml-2 font-bold text-red-400">{bulkAuthResults.summary.errors}</span>
-                      </div>
-                      <div>
-                        <span className="text-slate-400">Emails Fixed:</span>
-                        <span className="ml-2 font-bold text-cyan-400">{bulkAuthResults.summary.emails_updated || 0}</span>
-                      </div>
-                    </div>
-                    <p className="mt-4 text-sm text-slate-400">
-                      Default password for all created accounts: <span className="font-bold text-emerald-400">gmct2026</span>
-                    </p>
-                  </div>
-
-                  {bulkAuthResults.results.created.length > 0 && (
-                    <div className="bg-emerald-900/20 border border-emerald-700/50 rounded-lg p-4">
-                      <h4 className="font-bold mb-2 text-emerald-400">Created ({bulkAuthResults.results.created.length})</h4>
-                      <div className="max-h-40 overflow-y-auto space-y-1 text-sm">
-                        {bulkAuthResults.results.created.map((item: any, idx: number) => (
-                          <div key={idx} className="text-slate-300">{item.name} ({item.email})</div>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-
-                  {bulkAuthResults.results.errors.length > 0 && (
-                    <div className="bg-red-900/20 border border-red-700/50 rounded-lg p-4">
-                      <h4 className="font-bold mb-2 text-red-400">Errors ({bulkAuthResults.results.errors.length})</h4>
-                      <div className="max-h-40 overflow-y-auto space-y-1 text-sm">
-                        {bulkAuthResults.results.errors.map((item: any, idx: number) => (
-                          <div key={idx} className="text-red-300">{item.name}: {item.error}</div>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-
-                  <button
-                    onClick={() => {
-                      setShowBulkAuthModal(false);
-                      setBulkAuthResults(null);
-                      setBulkAuthAdminPassword('');
-                      loadMembers();
-                    }}
-                    className="w-full px-4 py-2 bg-slate-700 hover:bg-slate-600 rounded-lg font-semibold transition"
-                  >
-                    Close
-                  </button>
-                </div>
-              )}
             </div>
           </div>
         )}

@@ -72,22 +72,22 @@ Use your phone's standard gestures to close it:
 FIRST TIME LOGIN - Use These Defaults:
 
   Username:  Your Member Number / ID
-  Password:  gmct2026
+  Password:  (starter password from the church)
 
 Examples:
   • Member in Class 1:
     Username: 123
-    Password: gmct2026
+    Password: (starter password from the church)
   
   • Member in Class 1:
     Username: 134
-    Password: gmct2026
+    Password: (starter password from the church)
   
   • Member in Class 2:
     Username: 245
-    Password: gmct2026
+    Password: (starter password from the church)
 
-SIMPLE RULE: Username = your member number/ID (not your class), password = gmct2026 (first login only).
+SIMPLE RULE: Username = your member number/ID (not your class), password = the starter password from the church (first login only).
 
 CHANGE YOUR PASSWORD:
 
@@ -115,7 +115,7 @@ FOR CLASS LEADERS:
 
 Login:
   • Enter your member number/ID as username
-  • Enter your password (first login default: gmct2026)
+  • Enter your password (first login default: the starter password the church gave you)
   • You'll see your class number and options
 
 Mark Attendance:
@@ -166,7 +166,7 @@ Problem: App won't install
 
 Problem: Can't log in
   → Make sure username is your member number/ID (e.g., 123)
-  → First login default password is gmct2026
+  → First login default password is the starter password the church gave you
   → Check internet connection
   → Clear browser cache if needed
 

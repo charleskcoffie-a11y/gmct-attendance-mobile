@@ -1,3 +1,6 @@
+-- DO NOT RUN AGAIN: this would bring back the old published default password.
+-- Replaced by sql/2026-12-22_private_member_starter_password.sql
+
 -- Adds an RPC that lets admin reset a member password back to the default.
 -- The function validates the provided admin password against app_settings.attendance_admin_password.
 -- If the member doesn't have an auth user, it creates one with the default password.
