@@ -46,3 +46,11 @@ button {
 body {
   overscroll-behavior-y: contain;
 }
+
+/* Store app (iPhone/Android): fill the whole screen, including behind the
+   status bar and home indicator, with the app's dark background instead of white. */
+html.native-app,
+html.native-app body {
+  background-color: #020617;
+  min-height: 100%;
+}
