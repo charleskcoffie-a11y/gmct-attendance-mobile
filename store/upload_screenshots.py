@@ -52,6 +52,7 @@ for loc in call("GET", f"/appStoreVersions/{version['id']}/appStoreVersionLocali
     # Replace whatever is in this one set so the order matches the files.
     for old in call("GET", f"/appScreenshotSets/{sset['id']}/appScreenshots")["data"]:
         call("DELETE", f"/appScreenshots/{old['id']}")
+    new_ids = []
     for f in files:
         blob = open(f, "rb").read()
         shot = call("POST", "/appScreenshots", {"data": {"type": "appScreenshots",
@@ -64,6 +65,10 @@ for loc in call("GET", f"/appStoreVersions/{version['id']}/appStoreVersionLocali
         call("PATCH", f"/appScreenshots/{shot['id']}", {"data": {"type": "appScreenshots", "id": shot["id"],
             "attributes": {"uploaded": True, "sourceFileChecksum": hashlib.md5(blob).hexdigest()}}})
         print("  uploaded", os.path.basename(f))
+        new_ids.append(shot["id"])
+    # Make the display order match the file names (1, 2, 3, ...).
+    call("PATCH", f"/appScreenshotSets/{sset['id']}/relationships/appScreenshots",
+         {"data": [{"type": "appScreenshots", "id": i} for i in new_ids]})
 
 # Wait for Apple to process and report states.
 time.sleep(20)
