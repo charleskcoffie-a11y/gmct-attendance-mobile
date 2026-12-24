@@ -59,7 +59,7 @@ export default function ContributionThanks({ memberId }: { memberId: string }) {
           </li>
         ))}
       </ul>
-      <p className="mt-3 text-sm text-emerald-100">If anything looks wrong, please contact the church office.</p>
+      <p className="mt-3 text-sm text-emerald-100">If anything looks wrong, please contact the Stewards.</p>
       <button
         type="button"
         onClick={dismiss}
