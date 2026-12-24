@@ -137,7 +137,7 @@ end $$;
 -- Runs every minute.
 create function gmct_private.contribution_email_run()
 returns void language plpgsql security definer set search_path = '' as $$
-declare s gmct_private.contribution_email_settings; m record; e record; r record; who record; lines jsonb; new_id uuid; room int;
+declare s gmct_private.contribution_email_settings; m record; e record; r record; who record; lines jsonb; ids text[]; new_id uuid; room int;
 begin
   if not pg_try_advisory_xact_lock(hashtext('gmct_contribution_email_run')) then return; end if;
   select * into s from gmct_private.contribution_email_settings;
@@ -167,7 +167,11 @@ begin
     where last_try >= date_trunc('day', now() at time zone 'UTC') at time zone 'UTC';
   room := least(room, 5);
 
-  -- 2. Try again, an hour apart.
+  -- 2. Try again, an hour apart. The choice or address may have changed since the first try.
+  update gmct_private.contribution_emails x set status = 'failed', payload = null, error = 'turned off or address changed'
+    where x.status = 'ready' and x.kind <> 'sample' and not exists (select 1 from gmct_private.contribution_email_members c
+      where c.member_id = x.member_id and case x.kind when 'confirm' then c.pending_email else c.email end = x.payload -> 'to' ->> 0
+        and (x.kind = 'confirm' or c.opted_out_at is null));
   for e in select id from gmct_private.contribution_emails
       where status = 'ready' and kind <> 'sample' and last_try < now() - interval '1 hour' and gmct_private.contribution_email_available(member_id) order by created_at limit greatest(room, 0) loop
     perform gmct_private.contribution_email_post(e.id);
@@ -189,14 +193,14 @@ begin
       where q.member_id = m.member_id and q.status = 'waiting' and not exists (
         select 1 from public.entries n where n.id::text = q.entry_id and n.member_id::text = q.member_id and n.society_id = 'gmct'
           and n.deleted is not true and n.amount > 0 and n.type::text not in ('pledge', 'harvest-pledge'));
-    select jsonb_agg(jsonb_build_object('date', n.date, 'type', n.type, 'amount', n.amount) order by n.date, n.type) into lines
+    select jsonb_agg(jsonb_build_object('date', n.date, 'type', n.type, 'amount', n.amount) order by n.date, n.type), array_agg(q.entry_id) into lines, ids
       from gmct_private.contribution_email_queue q join public.entries n on n.id::text = q.entry_id
       where q.member_id = m.member_id and q.status = 'waiting';
     if lines is null then continue; end if;
     insert into gmct_private.contribution_emails (member_id, payload)
       values (m.member_id, gmct_private.contribution_email_payload(who.email, who.name, lines, s.preferences_url || '#' || who.token, false))
       returning id into new_id;
-    update gmct_private.contribution_email_queue set status = 'emailed', email_id = new_id where member_id = m.member_id and status = 'waiting';
+    update gmct_private.contribution_email_queue set status = 'emailed', email_id = new_id where entry_id = any(ids);
     perform gmct_private.contribution_email_post(new_id);
     room := room - 1;
   end loop;
