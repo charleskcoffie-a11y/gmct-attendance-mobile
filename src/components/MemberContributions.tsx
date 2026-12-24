@@ -19,6 +19,7 @@ import {
   UserCircle2,
 } from 'lucide-react';
 import { authService } from '../services/authService';
+import { formatCategoryLabel, getGroupedCategoryKey } from '../contributionLabels';
 
 interface MemberContributionsProps {
   member: Member;
@@ -37,43 +38,6 @@ const PIE_COLORS = [
   '#14b8a6',
   '#84cc16',
 ];
-
-const getGroupedCategoryKey = (category: string | null | undefined): string => {
-  const normalized = (category || '').toString().trim().toLowerCase();
-
-  if (
-    normalized === 'kofi' ||
-    normalized === 'ama' ||
-    normalized === 'kofi&ama' ||
-    normalized === 'kofi & ama' ||
-    normalized === 'kofi-ama' ||
-    normalized === 'kofi_ama'
-  ) {
-    return 'kofi-ama';
-  }
-
-  return normalized;
-};
-
-const formatCategoryLabel = (category: string): string => {
-  if (!category) {
-    return 'No Category';
-  }
-
-  if (category === 'kofi-ama') {
-    return 'Kofi & Ama';
-  }
-
-  if (category.trim().toLowerCase() === 'harvest') {
-    return 'Main Harvest';
-  }
-
-  return category
-    .replace(/[_-]+/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim()
-    .replace(/\b\w/g, (char) => char.toUpperCase());
-};
 
 const formatCurrency = (value: number) =>
   new Intl.NumberFormat('en-US', {
