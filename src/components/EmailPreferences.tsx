@@ -49,7 +49,7 @@ const EmailPreferences = () => {
     confirmed: 'Your email is confirmed. We will write to you when the church records your next contribution.',
     on: 'You get an email when the church records your contribution.',
     off: 'These emails are off. Your contributions are still recorded as usual.',
-    unknown: 'This link does not work. It may be too old. Please ask for a new one in GMCT Connect, or contact the church office.',
+    unknown: 'This link does not work. It may be too old. Please ask for a new one in GMCT Connect, or contact the Stewards.',
     error: 'Something went wrong. Please check your connection and try again.',
   };
 

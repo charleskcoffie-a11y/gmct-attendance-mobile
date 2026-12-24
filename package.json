@@ -11,6 +11,7 @@
     "test:starter-password": "node --test tests/starterPassword.test.mjs",
     "test:privacy": "node --test tests/memberPrivacy.test.mjs",
     "test:updates": "node --test tests/appUpdates.test.mjs",
+    "test:thanks": "node --test tests/contributionThanks.test.mjs",
     "lint": "eslint . --ext ts,tsx --report-unused-disable-directives --max-warnings 0"
   },
   "dependencies": {
