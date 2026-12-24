@@ -19,7 +19,7 @@ create table gmct_private.contribution_email_settings (
   daily_limit int not null default 95      -- Resend's free plan allows 100 a day; the rest wait for the next day
 );
 insert into gmct_private.contribution_email_settings (from_address, reply_to, preferences_url) values
-  ('Ghana Methodist Church of Toronto <thankyou@mail.gmct-ca.org>', 'info@gmct-ca.org',
+  ('Ghana Methodist Church of Toronto <info@gmct-ca.org>', 'info@gmct-ca.org',
    'https://gmctattendance.netlify.app/email-preferences');
 
 -- Members add their address in GMCT Connect and confirm it from an email. It is kept apart from members.email,
