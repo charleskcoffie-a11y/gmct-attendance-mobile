@@ -2,6 +2,7 @@ import { useEffect, useState, Suspense, lazy } from 'react';
 import { Member } from '../types';
 import { Users, ClipboardCheck, FileText, LogOut, ArrowLeft, Coins } from 'lucide-react';
 import EditAttendanceMarking from './EditAttendanceMarking';
+import ContributionEmails from './ContributionEmails';
 import ContributionThanks from './ContributionThanks';
 import ShareApp from './ShareApp';
 
@@ -170,6 +171,7 @@ export default function MemberDashboard({ member, onLogout, onMemberUpdated }: M
             </div>
           )}
 
+          <ContributionEmails memberId={currentMember.id} />
           <ShareApp />
         </div>
       </div>
@@ -212,6 +214,7 @@ export default function MemberDashboard({ member, onLogout, onMemberUpdated }: M
               }}
             />
           </Suspense>
+          <ContributionEmails memberId={currentMember.id} />
           <ShareApp />
         </div>
       </div>
