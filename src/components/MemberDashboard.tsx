@@ -2,6 +2,9 @@ import { useEffect, useState, Suspense, lazy } from 'react';
 import { Member } from '../types';
 import { Users, ClipboardCheck, FileText, LogOut, ArrowLeft, Coins } from 'lucide-react';
 import EditAttendanceMarking from './EditAttendanceMarking';
+import ContributionEmails from './ContributionEmails';
+import ContributionThanks from './ContributionThanks';
+import ShareApp from './ShareApp';
 
 const AttendanceMarking = lazy(() => import('./AttendanceMarking'));
 const AttendanceRecords = lazy(() => import('./AttendanceRecords'));
@@ -60,6 +63,7 @@ export default function MemberDashboard({ member, onLogout, onMemberUpdated }: M
           <MemberAttendancePrompt memberId={currentMember.id} />
         </Suspense>
         <div className="max-w-2xl mx-auto p-6">
+          <ContributionThanks memberId={currentMember.id} />
           <div className="mb-8 flex items-center justify-between">
             <div>
               <h1 className="text-2xl font-bold flex items-center gap-2">
@@ -166,6 +170,9 @@ export default function MemberDashboard({ member, onLogout, onMemberUpdated }: M
               </p>
             </div>
           )}
+
+          <ContributionEmails memberId={currentMember.id} />
+          <ShareApp />
         </div>
       </div>
     );
@@ -197,6 +204,7 @@ export default function MemberDashboard({ member, onLogout, onMemberUpdated }: M
         </div>
 
         <div className="max-w-4xl mx-auto p-4">
+          <ContributionThanks memberId={currentMember.id} />
           <Suspense fallback={<ComponentLoader />}>
             <MemberContributions
               member={currentMember}
@@ -206,6 +214,8 @@ export default function MemberDashboard({ member, onLogout, onMemberUpdated }: M
               }}
             />
           </Suspense>
+          <ContributionEmails memberId={currentMember.id} />
+          <ShareApp />
         </div>
       </div>
     );
