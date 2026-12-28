@@ -1,0 +1,50 @@
+name: Android release bundle (Google Play)
+
+# Builds an unsigned release App Bundle (.aab) for Google Play when the
+# play-release branch is pushed. It is signed with the upload key outside CI.
+# Never deploys the website.
+on:
+  push:
+    branches:
+      - play-release
+
+permissions:
+  contents: read
+
+jobs:
+  bundle:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: 'npm'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+      - run: npm ci
+      - name: Check Supabase settings are present
+        env:
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+        run: |
+          [ -n "$VITE_SUPABASE_URL" ] && [ -n "$VITE_SUPABASE_ANON_KEY" ] || { echo "::error::Supabase secrets missing"; exit 1; }
+      - name: Build web app for native
+        env:
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+        run: npm run build:native
+      - name: Build release bundle
+        working-directory: android
+        env:
+          ANDROID_VERSION_CODE: ${{ github.run_number }}
+        run: |
+          export ANDROID_VERSION_NAME=$(node -p "require('../package.json').version")
+          echo "::notice::versionName $ANDROID_VERSION_NAME versionCode $ANDROID_VERSION_CODE"
+          ./gradlew bundleRelease
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gmct-connect-unsigned-aab
+          path: android/app/build/outputs/bundle/release/*.aab
