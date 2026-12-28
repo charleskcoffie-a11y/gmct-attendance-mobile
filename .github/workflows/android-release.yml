@@ -9,7 +9,7 @@ on:
       - play-release
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   bundle:
@@ -48,3 +48,12 @@ jobs:
         with:
           name: gmct-connect-unsigned-aab
           path: android/app/build/outputs/bundle/release/*.aab
+      - name: Attach bundle to a draft release (visible only to repo collaborators)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          V=$(node -p "require('./package.json').version")
+          cp android/app/build/outputs/bundle/release/app-release.aab "gmct-connect-$V-${{ github.run_number }}-unsigned.aab"
+          gh release create "android-$V-${{ github.run_number }}" --draft --target "${{ github.sha }}" \
+            --title "Android $V (${{ github.run_number }}) unsigned" --notes "Unsigned Google Play bundle; signed with the upload key before upload." \
+            "gmct-connect-$V-${{ github.run_number }}-unsigned.aab"
