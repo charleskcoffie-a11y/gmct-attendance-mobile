@@ -82,12 +82,17 @@ end $$;
 create trigger gmct_queue_contribution_push after insert on public.entries
   for each row execute function gmct_private.queue_contribution_push();
 
+create function gmct_private.contribution_push_awake()
+returns boolean language sql stable set search_path = '' as $$
+  select extract(hour from now() at time zone 'America/Toronto') between 8 and 20
+$$;
+
 -- What may go out now. A claimed notice with no answer after 10 minutes is tried again.
 create function gmct_private.contribution_push_due()
 returns setof uuid language sql stable security definer set search_path = '' as $$
   select s.id from gmct_private.contribution_push_sends s join gmct_private.contribution_push_devices d on d.id = s.device_id
     where s.attempts < 3 and s.created_at > now() - interval '1 day'
-      and (s.test or gmct_private.contribution_push_available(d.member_id))
+      and (s.test or gmct_private.contribution_push_awake() and gmct_private.contribution_push_available(d.member_id))
       and (s.status = 'ready' and (s.last_try is null or s.last_try < now() - interval '10 minutes')
         or s.status = 'sending' and s.last_try < now() - interval '10 minutes')
     order by s.created_at
@@ -103,7 +108,7 @@ begin
   delete from cron.job_run_details d using cron.job j
     where j.jobid = d.jobid and j.jobname = 'gmct-contribution-push' and d.end_time < now() - interval '3 days';
 
-  if (s.mode = 'live' or s.test_member_id is not null) and extract(hour from now() at time zone 'America/Toronto') between 8 and 20 then
+  if (s.mode = 'live' or s.test_member_id is not null) and gmct_private.contribution_push_awake() then
     -- One notice for everything entered for a member, once their newest entry has waited long enough.
     for m in select member_id from gmct_private.contribution_push_queue
         where status = 'waiting' and gmct_private.contribution_push_available(member_id)
@@ -193,8 +198,9 @@ begin
     if p_endpoint is null or length(p_endpoint) > 1000 or p_endpoint !~
        '^https://([a-z0-9-]+[.])*(googleapis[.]com|google[.]com|push[.]services[.]mozilla[.]com|push[.]apple[.]com|notify[.]windows[.]com)/[^[:space:]]+$' then
       raise exception 'Notifications do not work in this browser' using errcode = '22023'; end if;
-    insert into gmct_private.contribution_push_devices as d (member_id, endpoint) values (p_member_id, p_endpoint)
-      on conflict (endpoint) do update set member_id = excluded.member_id, created_at = now() where d.member_id <> excluded.member_id;
+    -- Removing the row also drops notices still waiting for the member who had this phone before.
+    delete from gmct_private.contribution_push_devices where endpoint = p_endpoint and member_id <> p_member_id;
+    insert into gmct_private.contribution_push_devices (member_id, endpoint) values (p_member_id, p_endpoint) on conflict do nothing;
     delete from gmct_private.contribution_push_devices where id in (
       select id from gmct_private.contribution_push_devices where member_id = p_member_id order by created_at desc offset 10);
   elsif not p_on then
@@ -204,7 +210,7 @@ begin
     'on', exists (select 1 from gmct_private.contribution_push_devices where member_id = p_member_id and endpoint = p_endpoint));
 end $$;
 
-revoke all on function gmct_private.contribution_push_available(text), gmct_private.queue_contribution_push(), gmct_private.contribution_push_due(),
+revoke all on function gmct_private.contribution_push_available(text), gmct_private.queue_contribution_push(), gmct_private.contribution_push_due(), gmct_private.contribution_push_awake(),
   gmct_private.contribution_push_run(), gmct_private.contribution_push_test(text), public.gmct_push_save_key(text, jsonb), public.gmct_push_claim(),
   public.gmct_push_report(jsonb), public.gmct_my_contribution_push(text, text, boolean) from public, anon, authenticated, service_role;
 grant execute on function public.gmct_push_save_key(text, jsonb), public.gmct_push_claim(), public.gmct_push_report(jsonb) to service_role;

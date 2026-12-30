@@ -9,6 +9,8 @@ const install = await sql('2026-12-30_contribution_push.sql');
 const undo = await sql('2026-12-30_contribution_push_undo.sql');
 const phone = n => `https://fcm.googleapis.com/fcm/send/${n}`;
 
+const setAwake = (db, awake) => db.exec(`create or replace function gmct_private.contribution_push_awake() returns boolean language sql as 'select ${awake}'`);
+
 async function database({ mode = 'live', key = true } = {}) {
   const db = new PGlite();
   await db.exec(`
@@ -30,9 +32,7 @@ async function database({ mode = 'live', key = true } = {}) {
       type text default 'tithe', date date default (now() at time zone 'America/Toronto')::date, deleted boolean);`);
   await db.exec(install);
   // The hour of the day must not decide whether these tests pass.
-  const run = install.match(/create function gmct_private\.contribution_push_run[\s\S]*?end \$\$;/)[0]
-    .replace('create function', 'create or replace function').replace('between 8 and 20', 'between 0 and 23');
-  await db.exec(run);
+  await setAwake(db, true);
   await db.exec(`update gmct_private.contribution_push_settings set function_key = 'public', mode = '${mode}'`);
   if (key) await db.query(`select public.gmct_push_save_key('PUB', '{"d":"x"}')`);
   return db;
@@ -92,6 +92,30 @@ test('a phone belongs to the last member who turned it on, and off means off', a
   await run(db);
   assert.equal((await as(db, '2', phone('a'), false)).on, false);
   assert.equal((await claim(db)).sends.length, 0);
+});
+
+test('a phone passed to another member drops the notices waiting for the first', async () => {
+  const db = await database();
+  await as(db, '1', phone('a'), true);
+  await db.exec(`insert into entries (member_id) values ('1')`);
+  await age(db);
+  await run(db);
+  await as(db, '2', phone('a'), true);
+  assert.equal((await claim(db)).sends.length, 0);
+});
+
+test('at night nothing goes out, not even a second try', async () => {
+  const db = await database();
+  await as(db, '1', phone('a'), true);
+  await db.exec(`insert into entries (member_id) values ('1')`);
+  await age(db);
+  await run(db);
+  await report(db, (await claim(db)).sends.map(({ id }) => ({ id, status: 500, error: 'x' })));
+  await db.exec(`update gmct_private.contribution_push_sends set last_try = now() - interval '11 minutes'`);
+  await setAwake(db, false);
+  assert.equal((await claim(db)).sends.length, 0);
+  await setAwake(db, true);
+  assert.equal((await claim(db)).sends.length, 1);
 });
 
 test('only the signed-in member and real notification services are accepted', async () => {
