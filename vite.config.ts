@@ -36,6 +36,7 @@ export default defineConfig({
       },
       workbox: {
         clientsClaim: true,
+        importScripts: ['push-sw.js'],
         cleanupOutdatedCaches: true,
         // Let the privacy policy load as its own page (App Store link), not the app shell.
         navigateFallbackDenylist: [/\/privacy\.html$/],

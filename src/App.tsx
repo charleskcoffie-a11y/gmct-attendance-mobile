@@ -4,6 +4,7 @@ import ChangePassword from './components/ChangePassword';
 import EditAttendanceMarking from './components/EditAttendanceMarking';
 import { ClassSession, Member } from './types';
 import { authService } from './services/authService';
+import { stopPushOnThisDevice } from './services/pushService';
 
 // Lazy load components for code splitting & performance
 const AttendanceMarking = lazy(() => import('./components/AttendanceMarking'));
@@ -182,7 +183,7 @@ function App() {
             <Suspense fallback={<ComponentLoader />}>
               <MemberDashboard
                 member={memberSession}
-                onLogout={handleLogout}
+                onLogout={() => { void stopPushOnThisDevice(); handleLogout(); }}
                 onMemberUpdated={handleMemberUpdated}
               />
             </Suspense>
