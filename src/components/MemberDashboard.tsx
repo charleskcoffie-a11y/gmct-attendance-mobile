@@ -3,6 +3,7 @@ import { Member } from '../types';
 import { Users, ClipboardCheck, FileText, LogOut, ArrowLeft, Coins } from 'lucide-react';
 import EditAttendanceMarking from './EditAttendanceMarking';
 import ContributionEmails from './ContributionEmails';
+import ContributionPush from './ContributionPush';
 import ContributionThanks from './ContributionThanks';
 import ShareApp from './ShareApp';
 
@@ -171,6 +172,7 @@ export default function MemberDashboard({ member, onLogout, onMemberUpdated }: M
             </div>
           )}
 
+          <ContributionPush memberId={currentMember.id} />
           <ContributionEmails memberId={currentMember.id} />
           <ShareApp />
         </div>
@@ -214,6 +216,7 @@ export default function MemberDashboard({ member, onLogout, onMemberUpdated }: M
               }}
             />
           </Suspense>
+          <ContributionPush memberId={currentMember.id} />
           <ContributionEmails memberId={currentMember.id} />
           <ShareApp />
         </div>
