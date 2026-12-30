@@ -1,7 +1,6 @@
 -- Phone notifications for contributions. Installing this sends nothing: mode starts as 'off'.
 -- Needs sql/2026-12-24_contribution_emails.sql (pg_net, pg_cron) and the Edge Function supabase/functions/contribution-push.
--- After installing, give the timer the app's public (anon) key so it may call the function:
---   update gmct_private.contribution_push_settings set function_key = '<public key>';
+-- The function checks its own key (function_key), so deploy it with "Verify JWT" off.
 --   Try it with one member only: update gmct_private.contribution_push_settings set test_member_id = '<members.id>';
 --   Send that member a notice now: select gmct_private.contribution_push_test('<members.id>');
 --   Go live: update gmct_private.contribution_push_settings set mode = 'live';
@@ -14,7 +13,7 @@ create table gmct_private.contribution_push_settings (
   mode text not null default 'off' check (mode in ('off', 'live')),
   test_member_id text,                     -- while 'off', everything works for this one member
   function_url text not null,
-  function_key text,
+  function_key text not null default replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', ''),  -- lets the timer call the function
   public_key text,                         -- made by the function on its first run; the private half goes in Vault
   hold interval not null default '30 minutes'
 );
@@ -125,7 +124,7 @@ begin
     end loop;
   end if;
 
-  if s.function_key is not null and (s.public_key is null or exists (select 1 from gmct_private.contribution_push_due())) then
+  if s.public_key is null or exists (select 1 from gmct_private.contribution_push_due()) then
     perform net.http_post(url := s.function_url, body := '{}'::jsonb, timeout_milliseconds := 60000,
       headers := jsonb_build_object('Authorization', 'Bearer ' || s.function_key, 'Content-Type', 'application/json'));
   end if;
@@ -141,7 +140,12 @@ begin
   return n;
 end $$;
 
--- The three functions below are for the Edge Function only.
+-- The four functions below are for the Edge Function only.
+create function public.gmct_push_allowed(p_key text)
+returns boolean language sql stable security definer set search_path = '' as $$
+  select function_key = p_key from gmct_private.contribution_push_settings
+$$;
+
 create function public.gmct_push_save_key(p_public text, p_private jsonb)
 returns void language plpgsql security definer set search_path = '' as $$
 begin
@@ -211,9 +215,9 @@ begin
 end $$;
 
 revoke all on function gmct_private.contribution_push_available(text), gmct_private.queue_contribution_push(), gmct_private.contribution_push_due(), gmct_private.contribution_push_awake(),
-  gmct_private.contribution_push_run(), gmct_private.contribution_push_test(text), public.gmct_push_save_key(text, jsonb), public.gmct_push_claim(),
+  gmct_private.contribution_push_run(), gmct_private.contribution_push_test(text), public.gmct_push_allowed(text), public.gmct_push_save_key(text, jsonb), public.gmct_push_claim(),
   public.gmct_push_report(jsonb), public.gmct_my_contribution_push(text, text, boolean) from public, anon, authenticated, service_role;
-grant execute on function public.gmct_push_save_key(text, jsonb), public.gmct_push_claim(), public.gmct_push_report(jsonb) to service_role;
+grant execute on function public.gmct_push_allowed(text), public.gmct_push_save_key(text, jsonb), public.gmct_push_claim(), public.gmct_push_report(jsonb) to service_role;
 grant execute on function public.gmct_my_contribution_push(text, text, boolean) to authenticated;
 
 select cron.schedule('gmct-contribution-push', '* * * * *', 'select gmct_private.contribution_push_run()');

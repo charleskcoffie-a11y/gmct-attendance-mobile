@@ -1,6 +1,6 @@
 // Sends the waiting contribution notices to members' phones. The database calls it (see
-// sql/2026-12-30_contribution_push.sql). It takes no input and only sends what the database
-// says is due, so an extra call does nothing.
+// sql/2026-12-30_contribution_push.sql). Only the database's timer has the key it checks.
+// It takes no other input and sends only what the database says is due.
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { createKeys, sendPush, type PushKey } from './push.ts';
 
@@ -16,8 +16,10 @@ async function rpc<T>(name: string, args = {}): Promise<T> {
 
 interface Batch { key: PushKey | null; sends: { id: string; endpoint: string }[] }
 
-Deno.serve(async () => {
+Deno.serve(async (request) => {
   try {
+    const key = request.headers.get('Authorization')?.replace('Bearer ', '') ?? '';
+    if (!(await rpc<boolean>('gmct_push_allowed', { p_key: key }))) return Response.json({ error: 'not allowed' }, { status: 401 });
     const stopAt = Date.now() + 45_000;
     let total = 0;
     while (Date.now() < stopAt) {

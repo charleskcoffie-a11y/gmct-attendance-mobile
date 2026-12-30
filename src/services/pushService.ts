@@ -20,6 +20,12 @@ export const pushOwner = () => localStorage.getItem(OWNER_KEY);
 export const setPushOwner = (memberId: string | null) =>
   memberId ? localStorage.setItem(OWNER_KEY, memberId) : localStorage.removeItem(OWNER_KEY);
 
+// The app asks once on opening. "Not now" is respected for a month, and turning notices off for good.
+const askKey = (memberId: string) => `contributionPushAskAfter:${memberId}`;
+export const mayAskForPush = (memberId: string) => Date.now() > Number(localStorage.getItem(askKey(memberId)) ?? 0);
+export const askForPushAgain = (memberId: string, when: 'next month' | 'never') =>
+  localStorage.setItem(askKey(memberId), String(when === 'never' ? Number.MAX_SAFE_INTEGER : Date.now() + 30 * 24 * 60 * 60 * 1000));
+
 export async function currentSubscription() {
   const registration = await navigator.serviceWorker.getRegistration(import.meta.env.BASE_URL);
   return (await registration?.pushManager.getSubscription()) ?? null;
