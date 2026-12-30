@@ -33,7 +33,7 @@ async function database({ mode = 'live', key = true } = {}) {
   await db.exec(install);
   // The hour of the day must not decide whether these tests pass.
   await setAwake(db, true);
-  await db.exec(`update gmct_private.contribution_push_settings set function_key = 'public', mode = '${mode}'`);
+  await db.exec(`update gmct_private.contribution_push_settings set mode = '${mode}'`);
   if (key) await db.query(`select public.gmct_push_save_key('PUB', '{"d":"x"}')`);
   return db;
 }
@@ -165,11 +165,23 @@ test('the first run asks for a key, which is then never replaced', async () => {
   assert.equal((await rows(db, 'select * from vault.secrets')).length, 1);
 });
 
+test("the timer sends the sender's own key", async () => {
+  const db = await database();
+  await as(db, '1', phone('a'), true);
+  await db.query(`select gmct_private.contribution_push_test('1')`);
+  await run(db);
+  const key = (await rows(db, 'select headers from net.calls'))[0].headers.Authorization.replace('Bearer ', '');
+  assert.equal(key.length, 64);
+  const allowed = async k => (await rows(db, 'select public.gmct_push_allowed($1) as r', [k]))[0].r;
+  assert.equal(await allowed(key), true);
+  assert.equal(await allowed('wrong'), false);
+});
+
 test('members and visitors cannot use the sending functions or read the tables', async () => {
   const db = await database();
   for (const role of ['anon', 'authenticated']) {
     await db.exec(`set role ${role}`);
-    for (const query of ['select public.gmct_push_claim()', `select public.gmct_push_report('[]')`, `select public.gmct_push_save_key('a', '{}')`, 'select * from gmct_private.contribution_push_devices']) {
+    for (const query of ['select public.gmct_push_claim()', `select public.gmct_push_allowed('x')`, `select public.gmct_push_report('[]')`, `select public.gmct_push_save_key('a', '{}')`, 'select * from gmct_private.contribution_push_devices']) {
       await assert.rejects(db.query(query), /permission denied/, `${role}: ${query}`);
     }
     await db.exec('reset role');
